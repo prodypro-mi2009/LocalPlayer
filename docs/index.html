@@ -55,6 +55,10 @@ p{margin:0}
 .wrap{width:min(1120px,100% - 40px);margin-inline:auto}
 :focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:12px}
 
+:lang(el) h1{font-size:clamp(2.3rem,5vw,3.9rem);letter-spacing:-.01em}
+:lang(el) h2{font-size:clamp(1.7rem,3.6vw,2.5rem)}
+:lang(el) .hero p.lead{max-width:40ch}
+:lang(el) .tile p,:lang(el) .feat p{font-size:.95rem}
 /* nav */
 .nav{position:sticky;top:12px;z-index:20;margin-top:12px}
 .nav-in{display:flex;align-items:center;gap:20px;padding:10px 12px 10px 18px;border-radius:999px;
@@ -82,6 +86,7 @@ p{margin:0}
 .eyebrow{font-family:var(--dots);color:var(--sun);font-size:1.02rem;letter-spacing:.04em;margin-bottom:18px}
 .hero p.lead{font-size:1.25rem;color:#e4d6dd;max-width:34ch;margin-top:22px}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.cta .btn{white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px;padding:0;list-style:none}
 .chips li{padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);font-size:.88rem;color:var(--muted)}
 .stage{position:relative;height:640px;display:flex;justify-content:center;align-items:center}
@@ -143,6 +148,22 @@ section{padding:84px 0 0}
 .ver .btn{align-self:flex-start;background:#fff;color:#3a0c1b}
 .ver .btn:hover{background:#ffe9d9}
 
+/* versions */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.tab{font:inherit;font-weight:700;font-size:.97rem;border:1px solid var(--line);background:rgba(27,28,35,.6);color:var(--muted);padding:10px 20px;border-radius:999px;cursor:pointer;display:inline-flex;gap:10px;align-items:center}
+.tab:hover{color:var(--ink);border-color:rgba(255,255,255,.3)}
+.tab[aria-selected="true"]{background:var(--ink);color:#1b0810;border-color:var(--ink)}
+.tab i{font-style:normal;font-size:.72rem;letter-spacing:.06em;padding:2px 8px;border-radius:999px;background:var(--blue);color:#06142a}
+.tab[aria-selected="false"] i{background:rgba(30,136,229,.25);color:#9fcbf6}
+.panel[hidden]{display:none}
+.ver.beta{background:linear-gradient(160deg,#2a63b8 0,#5a2a7a 58%,#3a0c1b 100%)}
+.ver .tagline{font-family:var(--dots);font-size:.95rem;letter-spacing:.06em;opacity:.9}
+.ver .meta{font-size:.9rem;color:#ffe9d9;opacity:.9}
+.ver.beta p{color:#e1e8ff}
+.betastrip{display:inline-flex;align-items:center;gap:10px;margin-top:22px;padding:7px 18px 7px 7px;border-radius:999px;background:rgba(30,136,229,.12);border:1px solid rgba(30,136,229,.45);text-decoration:none;color:var(--ink);font-size:.93rem;transition:background .15s}
+.betastrip:hover{background:rgba(30,136,229,.22)}
+.betastrip b{background:var(--blue);color:#06142a;padding:3px 11px;border-radius:999px;font-size:.78rem;letter-spacing:.05em}
+.note.blue{background:rgba(30,136,229,.1);border-color:rgba(30,136,229,.4);color:#cfe4fb}
 /* install */
 .steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .steps li{counter-increment:s;background:var(--panel);border:1px solid rgba(255,255,255,.07);border-radius:28px;padding:24px}
@@ -251,7 +272,7 @@ footer{margin-top:96px;padding:36px 0 56px;border-top:1px solid rgba(255,255,255
       <div class="cta">
         <a class="btn btn-primary" id="dl-main" href="https://github.com/prodypro-mi2009/LocalPlayer/releases/latest">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-5-5m5 5 5-5M5 20h14"/></svg>
-          <span><span data-i="dl">Download the latest APK</span> <small id="dl-meta"></small></span>
+          <span><span data-i="dl">Download APK</span> <small id="dl-meta"></small></span>
         </a>
         <a class="btn btn-ghost" href="https://github.com/prodypro-mi2009/LocalPlayer">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
@@ -260,11 +281,12 @@ footer{margin-top:96px;padding:36px 0 56px;border-top:1px solid rgba(255,255,255
         </a>
       </div>
       <ul class="chips">
-        <li id="chip-ver">Version 2.0</li>
+        <li id="chip-ver" data-i="chipver">Version 2.0</li>
         <li id="chip-dl" class="live" hidden></li>
         <li>Android ARM64</li>
         <li>English · Ελληνικά</li>
       </ul>
+      <a class="betastrip" href="#new"><b>BETA</b><span data-i="bs">New in 2.0.8: internet radio, Liquid Glass and 5 languages</span><span aria-hidden="true">→</span></a>
     </div>
     <div class="stage" aria-hidden="false">
       <div class="sun" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><clipPath id="sc"><circle cx="50" cy="50" r="50"/></clipPath></defs><circle cx="50" cy="50" r="50" fill="#ffcd6e"/><g clip-path="url(#sc)" fill="#3c0c3c"><rect x="0" y="60.5" width="100" height="1.2"/><rect x="0" y="69" width="100" height="2.2"/><rect x="0" y="77.5" width="100" height="3.2"/><rect x="0" y="85.5" width="100" height="4.2"/><rect x="0" y="93.5" width="100" height="5.2"/></g></svg></div>
@@ -348,23 +370,57 @@ footer{margin-top:96px;padding:36px 0 56px;border-top:1px solid rgba(255,255,255
 
   <section id="new">
     <div class="sec-head">
-      <span class="kicker" data-i="k_new">VERSION 2.0</span>
+      <span class="kicker" data-i="k_new">WHAT'S NEW</span>
       <h2 data-i="h_new">What's new.</h2>
+      <p data-i="s_new">The stable version is the safe choice. The Beta gets the newest features first and may have bugs.</p>
     </div>
-    <div class="news">
-      <ul>
-        <li><div><b data-i="n1t">Shuffle &amp; History pill.</b> <span data-i="n1d">Pill or Classic row, on the left or the right.</span></div></li>
-        <li><div><b data-i="n2t">Blurred cover by default.</b> <span data-i="n2d">With a strength slider and an option for the whole app.</span></div></li>
-        <li><div><b data-i="n3t">Playlist from Spotify.</b> <span data-i="n3d">Create or extend a playlist, then find the missing songs on YouTube.</span></div></li>
-        <li><div><b data-i="n4t">Better tools.</b> <span data-i="n4d">ReplayGain, duplicate finder and batch tag editing.</span></div></li>
-        <li><div><b data-i="n5t">Safer backups.</b> <span data-i="n5d">Import by parts and an optional weekly automatic backup.</span></div></li>
-        <li><div><b data-i="n7t">Calmer Now Playing.</b> <span data-i="n7d">Lyrics above the progress bar, and an option to hide the file-info capsule.</span></div></li>
-        <li><div><b data-i="n6t">Faster start.</b> <span data-i="n6d">Covers load sooner and only the visible Home tab loads first.</span></div></li>
-      </ul>
-      <div class="ver">
-        <div class="num">2.0</div>
-        <p data-i="ver_d">The full list of changes is on the release page.</p>
-        <a class="btn" href="https://github.com/prodypro-mi2009/LocalPlayer/releases" data-i="ver_b">Read the release notes</a>
+    <div class="tabs" role="tablist" aria-label="Version">
+      <button type="button" class="tab" role="tab" id="tab-beta" aria-controls="pn-beta" aria-selected="true"><span data-i="tab_beta">Beta 2.0.8</span><i>BETA</i></button>
+      <button type="button" class="tab" role="tab" id="tab-stable" aria-controls="pn-stable" aria-selected="false"><span data-i="tab_stable">Stable 2.0.0</span></button>
+    </div>
+
+    <div class="panel" id="pn-beta" role="tabpanel" aria-labelledby="tab-beta">
+      <div class="news">
+        <ul>
+          <li><div><b data-i="b1t">Internet radio.</b> <span data-i="b1d">Paste a stream link into Search and play it live, with the station tags and a LIVE badge. Off by default.</span></div></li>
+          <li><div><b data-i="b2t">New Now Playing buttons.</b> <span data-i="b2d">Big Previous and Next, a round Play / Pause and one pill for the rest. Square or rounded cover, and buttons that take the cover's colors.</span></div></li>
+          <li><div><b data-i="b3t">Liquid Glass.</b> <span data-i="b3d">The bottom bar, mini player and round buttons look like curved glass. Three looks with a live preview. Off by default.</span></div></li>
+          <li><div><b data-i="b4t">Five languages.</b> <span data-i="b4d">English, Greek, Spanish, French and German.</span></div></li>
+          <li><div><b data-i="b5t">Welcome guide.</b> <span data-i="b5d">Shows what was added and takes you to the right setting.</span></div></li>
+          <li><div><b data-i="b6t">Safer updates.</b> <span data-i="b6d">Every APK is checked after download, and “Back to stable” returns you to the stable version.</span></div></li>
+          <li><div><b data-i="b7t">Better lists.</b> <span data-i="b7d">Play next or Play last on each song, and clear buttons in the queue.</span></div></li>
+        </ul>
+        <div class="ver beta">
+          <div>
+            <div class="tagline">BETA</div>
+            <div class="num" id="beta-num">2.0.8</div>
+          </div>
+          <p data-i="bver_d">Includes everything in 2.0.0. No database change: your library, playlists, favourites and history are kept.</p>
+          <div class="meta" id="beta-meta"></div>
+          <a class="btn" id="dl-beta" href="https://github.com/prodypro-mi2009/LocalPlayer/releases" data-i="bver_b">Download the Beta</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="pn-stable" role="tabpanel" aria-labelledby="tab-stable" hidden>
+      <div class="news">
+        <ul>
+          <li><div><b data-i="n1t">Shuffle &amp; History pill.</b> <span data-i="n1d">Pill or Classic row, on the left or the right.</span></div></li>
+          <li><div><b data-i="n2t">Blurred cover by default.</b> <span data-i="n2d">With a strength slider and an option for the whole app.</span></div></li>
+          <li><div><b data-i="n3t">Playlist from Spotify.</b> <span data-i="n3d">Create or extend a playlist, then find the missing songs on YouTube.</span></div></li>
+          <li><div><b data-i="n4t">Better tools.</b> <span data-i="n4d">ReplayGain, duplicate finder and batch tag editing.</span></div></li>
+          <li><div><b data-i="n5t">Safer backups.</b> <span data-i="n5d">Import by parts and an optional weekly automatic backup.</span></div></li>
+          <li><div><b data-i="n7t">Calmer Now Playing.</b> <span data-i="n7d">Lyrics above the progress bar, and an option to hide the file-info capsule.</span></div></li>
+          <li><div><b data-i="n6t">Faster start.</b> <span data-i="n6d">Covers load sooner and only the visible Home tab loads first.</span></div></li>
+        </ul>
+        <div class="ver">
+          <div>
+            <div class="tagline" data-i="stable_tag">STABLE</div>
+            <div class="num">2.0</div>
+          </div>
+          <p data-i="ver_d">The full list of changes is on the release page.</p>
+          <a class="btn" href="https://github.com/prodypro-mi2009/LocalPlayer/releases" data-i="ver_b">Read the release notes</a>
+        </div>
       </div>
     </div>
   </section>
@@ -380,6 +436,7 @@ footer{margin-top:96px;padding:36px 0 56px;border-top:1px solid rgba(255,255,255
       <li><h3 data-i="i3t">Install it</h3><p data-i="i3d">Open the file and allow “Install unknown apps” for your browser or file manager if asked.</p></li>
       <li><h3 data-i="i4t">Choose your folders</h3><p data-i="i4d">Launch LocalPlayer and pick the folders with your music.</p></li>
     </ol>
+    <div class="note blue" data-i="note_beta">Not sure which one to install? Choose the stable version. The Beta has the newest features and may have bugs. To go back later, open Settings &gt; About &gt; Back to stable.</div>
     <div class="note" data-i="note">YouTube downloads work only on ARM64 (arm64-v8a) devices. Download only content you have the right to keep. The built-in update check runs once every 24 hours and can be turned off.</div>
   </section>
 
@@ -399,6 +456,7 @@ footer{margin-top:96px;padding:36px 0 56px;border-top:1px solid rgba(255,255,255
           <li><span data-i="nt1">Lyrics search</span><em>LRCLIB</em></li>
           <li><span data-i="nt2">Update check</span><em>GitHub</em></li>
           <li><span data-i="nt3">Downloads you start</span><em>YouTube</em></li>
+          <li><span data-i="nt4">Internet radio you switch on (Beta)</span><em>Your link</em></li>
         </ul>
       </div>
     </div>
@@ -415,6 +473,7 @@ footer{margin-top:96px;padding:36px 0 56px;border-top:1px solid rgba(255,255,255
       <details><summary data-i="q3">Which phones can run it?</summary><p data-i="a3">Android phones with an ARM64 processor (arm64-v8a). YouTube downloads work only on those devices. There is no iPhone version.</p></details>
       <details><summary data-i="q4">Do I log in with Spotify?</summary><p data-i="a4">No. “Playlist from Spotify” only reads the link of a public playlist made by a user. Playlists made by Spotify itself (Daylist, Mix for you) and private playlists cannot be read.</p></details>
       <details><summary data-i="q5">How do I update?</summary><p data-i="a5">The app checks GitHub once every 24 hours and tells you when a new version is out. Download the new APK from the release page and install it over the old one. The check can be turned off.</p></details>
+      <details><summary data-i="q7">Stable or Beta, which one should I install?</summary><p data-i="a7">Stable 2.0.0 is the safe choice. The Beta 2.0.8 adds internet radio, Liquid Glass, new Now Playing buttons and more languages, and may have bugs. It keeps your library, playlists, favourites and history, and “Back to stable” in Settings &gt; About takes you back.</p></details>
       <details><summary data-i="q6">Found a bug or want a feature?</summary><p><span data-i="a6">Open an issue on GitHub:</span> <a href="https://github.com/prodypro-mi2009/LocalPlayer/issues">github.com/prodypro-mi2009/LocalPlayer/issues</a></p></details>
     </div>
   </section>
@@ -459,7 +518,7 @@ footer{margin-top:96px;padding:36px 0 56px;border-top:1px solid rgba(255,255,255
 <script>
 var T={
 en:{nav_features:"Features",nav_screens:"Screenshots",nav_new:"What's new",nav_install:"Install",nav_privacy:"Privacy",nav_faq:"FAQ",star:"Star",dl_short:"Download",
-eyebrow:"LOCAL-FIRST · ANDROID",h1:"Music that stays on your phone.",lead:"LocalPlayer plays the files you already own. No account, no ads, no analytics.",dl:"Download the latest APK",
+eyebrow:"LOCAL-FIRST · ANDROID",h1:"Music that stays on your phone.",lead:"LocalPlayer plays the files you already own. No account, no ads, no analytics.",dl:"Download APK",
 p1t:"accounts",p1d:"Nothing to sign up for.",p2t:"ads",p2d:"Just your music.",p3t:"analytics",p3d:"Nobody counts your plays.",
 k_features:"MADE FOR YOUR LIBRARY",h_features:"A player that looks like the song it plays.",s_features:"The cover colors the whole app. Your files stay the source of truth: MP3, FLAC, M4A and AAC.",
 t1:"Buttons that follow your finger",d1:"Shuffle and History slide closer as you scroll and a pill fades in around them. Scroll back and it reverses.",
@@ -494,9 +553,23 @@ q3:"Which phones can run it?",a3:"Android phones with an ARM64 processor (arm64-
 q4:"Do I log in with Spotify?",a4:"No. “Playlist from Spotify” only reads the link of a public playlist made by a user. Playlists made by Spotify itself (Daylist, Mix for you) and private playlists cannot be read.",
 q5:"How do I update?",a5:"The app checks GitHub once every 24 hours and tells you when a new version is out. Download the new APK from the release page and install it over the old one. The check can be turned off.",
 q6:"Found a bug or want a feature?",a6:"Open an issue on GitHub:",
-st_dl:"downloads of this version",st_ver:"Version",k_contact:"CONTACT",h_contact:"Have an idea or a problem?",s_contact:"Send ideas, improvements, comments or problems. I answer every message about the app."},
+st_dl:"downloads",st_ver:"Version",chipver:"Version 2.0",
+bs:"New in 2.0.8: internet radio, Liquid Glass and 5 languages",k_new:"WHAT'S NEW",s_new:"The stable version is the safe choice. The Beta gets the newest features first and may have bugs.",
+tab_beta:"Beta 2.0.8",tab_stable:"Stable 2.0.0",stable_tag:"STABLE",
+b1t:"Internet radio.",b1d:"Paste a stream link into Search and play it live, with the station tags and a LIVE badge. Off by default.",
+b2t:"New Now Playing buttons.",b2d:"Big Previous and Next, a round Play / Pause and one pill for the rest. Square or rounded cover, and buttons that take the cover's colors.",
+b3t:"Liquid Glass.",b3d:"The bottom bar, mini player and round buttons look like curved glass. Three looks with a live preview. Off by default.",
+b4t:"Five languages.",b4d:"English, Greek, Spanish, French and German.",
+b5t:"Welcome guide.",b5d:"Shows what was added and takes you to the right setting.",
+b6t:"Safer updates.",b6d:"Every APK is checked after download, and “Back to stable” returns you to the stable version.",
+b7t:"Better lists.",b7d:"Play next or Play last on each song, and clear buttons in the queue.",
+bver_d:"Includes everything in 2.0.0. No database change: your library, playlists, favourites and history are kept.",bver_b:"Download the Beta",
+note_beta:"Not sure which one to install? Choose the stable version. The Beta has the newest features and may have bugs. To go back later, open Settings > About > Back to stable.",
+nt4:"Internet radio you switch on (Beta)",
+q7:"Stable or Beta, which one should I install?",a7:"Stable 2.0.0 is the safe choice. The Beta 2.0.8 adds internet radio, Liquid Glass, new Now Playing buttons and more languages, and may have bugs. It keeps your library, playlists, favourites and history, and “Back to stable” in Settings > About takes you back.",
+st_beta:"Beta",k_contact:"CONTACT",h_contact:"Have an idea or a problem?",s_contact:"Send ideas, improvements, comments or problems. I answer every message about the app."},
 el:{nav_features:"Δυνατότητες",nav_screens:"Εικόνες",nav_new:"Τι νέο υπάρχει",nav_install:"Εγκατάσταση",nav_privacy:"Απόρρητο",nav_faq:"Ερωτήσεις",star:"Αστέρι",dl_short:"Λήψη",
-eyebrow:"LOCAL-FIRST · ANDROID",h1:"Μουσική που μένει στο κινητό σου.",lead:"Το LocalPlayer παίζει τα αρχεία που ήδη έχεις. Χωρίς λογαριασμό, διαφημίσεις ή analytics.",dl:"Λήψη της τελευταίας έκδοσης APK",
+eyebrow:"LOCAL-FIRST · ANDROID",h1:"Μουσική που μένει στο κινητό σου.",lead:"Το LocalPlayer παίζει τα αρχεία που ήδη έχεις. Χωρίς λογαριασμό, διαφημίσεις ή analytics.",dl:"Λήψη APK",
 p1t:"λογαριασμοί",p1d:"Δεν χρειάζεται εγγραφή.",p2t:"διαφημίσεις",p2d:"Μόνο η μουσική σου.",p3t:"analytics",p3d:"Κανείς δεν μετράει τις ακροάσεις σου.",
 k_features:"ΦΤΙΑΓΜΕΝΟ ΓΙΑ ΤΗ ΒΙΒΛΙΟΘΗΚΗ ΣΟΥ",h_features:"Ένας player που μοιάζει με το τραγούδι που παίζει.",s_features:"Το εξώφυλλο χρωματίζει όλη την εφαρμογή. Τα αρχεία σου μένουν η πηγή αλήθειας: MP3, FLAC, M4A και AAC.",
 t1:"Κουμπιά που ακολουθούν το δάχτυλο",d1:"Το Shuffle και το Ιστορικό πλησιάζουν καθώς κυλάς και γύρω τους εμφανίζεται ένα «χάπι». Κύλα πίσω και γίνεται το αντίστροφο.",
@@ -531,7 +604,21 @@ q3:"Σε ποια κινητά τρέχει;",a3:"Σε κινητά Android με
 q4:"Συνδέομαι με Spotify;",a4:"Όχι. Το «Playlist από Spotify» διαβάζει μόνο τον σύνδεσμο μιας δημόσιας playlist που έχει φτιάξει χρήστης. Playlists που φτιάχνει το ίδιο το Spotify (Daylist, Mix for you) και ιδιωτικές δεν διαβάζονται.",
 q5:"Πώς ενημερώνω την εφαρμογή;",a5:"Η εφαρμογή ελέγχει το GitHub μία φορά κάθε 24 ώρες και σε ειδοποιεί όταν βγει νέα έκδοση. Κατέβασε το νέο APK από τη σελίδα της έκδοσης και εγκατάστησέ το πάνω από το παλιό. Ο έλεγχος μπορεί να κλείσει.",
 q6:"Βρήκες σφάλμα ή θες μια λειτουργία;",a6:"Άνοιξε ένα issue στο GitHub:",
-st_dl:"λήψεις αυτής της έκδοσης",st_ver:"Έκδοση",k_contact:"ΕΠΙΚΟΙΝΩΝΙΑ",h_contact:"Έχεις ιδέα ή πρόβλημα;",s_contact:"Στείλε μου ιδέες, βελτιώσεις, σχόλια ή προβλήματα. Απαντάω σε κάθε μήνυμα που αφορά την εφαρμογή."}
+st_dl:"λήψεις",st_ver:"Έκδοση",chipver:"Έκδοση 2.0",
+bs:"Νέο στη 2.0.8: ραδιόφωνο internet, Liquid Glass και 5 γλώσσες",k_new:"ΤΙ ΝΕΟ ΥΠΑΡΧΕΙ",s_new:"Η σταθερή έκδοση είναι η ασφαλής επιλογή. Η Beta παίρνει πρώτη τα νεότερα και μπορεί να έχει σφάλματα.",
+tab_beta:"Beta 2.0.8",tab_stable:"Σταθερή 2.0.0",stable_tag:"ΣΤΑΘΕΡΗ",
+b1t:"Ραδιόφωνο internet.",b1d:"Επικόλλησε σύνδεσμο stream στην Αναζήτηση και παίξ' το ζωντανά, με τα tags του σταθμού και ένδειξη LIVE. Κλειστό από προεπιλογή.",
+b2t:"Νέα κουμπιά στο Now Playing.",b2d:"Μεγάλα Προηγούμενο και Επόμενο, στρογγυλό Play / Pause και ένα χάπι για τα υπόλοιπα. Τετράγωνο ή στρογγυλεμένο εξώφυλλο και κουμπιά που παίρνουν τα χρώματα του εξωφύλλου.",
+b3t:"Liquid Glass.",b3d:"Η κάτω μπάρα, ο mini player και τα στρογγυλά κουμπιά μοιάζουν με καμπυλωτό γυαλί. Τρεις εμφανίσεις με ζωντανή προεπισκόπηση. Κλειστό από προεπιλογή.",
+b4t:"Πέντε γλώσσες.",b4d:"Αγγλικά, Ελληνικά, Ισπανικά, Γαλλικά και Γερμανικά.",
+b5t:"Οδηγός καλωσορίσματος.",b5d:"Δείχνει τι προστέθηκε και σε πάει στη σωστή ρύθμιση.",
+b6t:"Ασφαλέστερες ενημερώσεις.",b6d:"Κάθε APK ελέγχεται μετά τη λήψη και η «Επιστροφή στη σταθερή» σε γυρίζει στη σταθερή έκδοση.",
+b7t:"Καλύτερες λίστες.",b7d:"Αναπαραγωγή επόμενο ή τελευταίο σε κάθε τραγούδι και κουμπιά καθαρισμού στην ουρά.",
+bver_d:"Περιλαμβάνει όλα της 2.0.0. Καμία αλλαγή στη βάση δεδομένων: η βιβλιοθήκη, οι playlists, τα αγαπημένα και το ιστορικό σου μένουν.",bver_b:"Λήψη της Beta",
+note_beta:"Δεν ξέρεις ποια να εγκαταστήσεις; Διάλεξε τη σταθερή έκδοση. Η Beta έχει τα νεότερα και μπορεί να έχει σφάλματα. Για να γυρίσεις πίσω: Ρυθμίσεις > About > Επιστροφή στη σταθερή.",
+nt4:"Ραδιόφωνο internet που ενεργοποιείς (Beta)",
+q7:"Σταθερή ή Beta, ποια να εγκαταστήσω;",a7:"Η σταθερή 2.0.0 είναι η ασφαλής επιλογή. Η Beta 2.0.8 προσθέτει ραδιόφωνο internet, Liquid Glass, νέα κουμπιά στο Now Playing και περισσότερες γλώσσες, και μπορεί να έχει σφάλματα. Κρατά τη βιβλιοθήκη, τις playlists, τα αγαπημένα και το ιστορικό σου, και η «Επιστροφή στη σταθερή» στις Ρυθμίσεις > About σε γυρίζει πίσω.",
+st_beta:"Beta",k_contact:"ΕΠΙΚΟΙΝΩΝΙΑ",h_contact:"Έχεις ιδέα ή πρόβλημα;",s_contact:"Στείλε μου ιδέες, βελτιώσεις, σχόλια ή προβλήματα. Απαντάω σε κάθε μήνυμα που αφορά την εφαρμογή."}
 };
 function setLang(l){
   var d=T[l];
@@ -547,24 +634,47 @@ var saved=null; try{saved=localStorage.getItem("lp-lang");}catch(e){}
 var lang=saved||((navigator.language||"").toLowerCase().indexOf("el")===0?"el":"en");
 if(lang==="el"){setLang("el");}
 var LIVE={};
+function showTab(w){
+  ["beta","stable"].forEach(function(k){
+    var on=k===w;
+    document.getElementById("tab-"+k).setAttribute("aria-selected",on);
+    document.getElementById("pn-"+k).hidden=!on;
+  });
+}
+document.getElementById("tab-beta").addEventListener("click",function(){showTab("beta");});
+document.getElementById("tab-stable").addEventListener("click",function(){showTab("stable");});
+if(location.hash==="#stable"){showTab("stable");}
 function renderLive(){
   var l=document.documentElement.lang==="el"?"el":"en", d=T[l];
   if(LIVE.tag){document.getElementById("chip-ver").textContent=d.st_ver+" "+LIVE.tag.replace(/^v\.?/i,"");}
-  if(LIVE.dl!==undefined){var c=document.getElementById("chip-dl"); c.hidden=false; c.textContent=LIVE.dl+" "+d.st_dl;}
+  if(LIVE.dl!==undefined){var c=document.getElementById("chip-dl"); c.hidden=false; c.textContent=LIVE.dl+" "+d.st_dl; c.title=l==="el"?"Λήψεις αυτής της έκδοσης":"Downloads of this version";}
   if(LIVE.stars!==undefined){document.getElementById("star-wrap").hidden=false; document.getElementById("star-n").textContent=LIVE.stars;}
+  if(LIVE.btag){document.getElementById("beta-num").textContent=LIVE.btag.replace(/^v\.?/i,"").replace(/-?beta/i,"");
+    var m=[]; if(LIVE.bsize) m.push(LIVE.bsize+" MB"); if(LIVE.bdl!==undefined) m.push(LIVE.bdl+" "+d.st_dl);
+    document.getElementById("beta-meta").textContent=m.join(" · ");}
+  if(LIVE.bapk){document.getElementById("dl-beta").href=LIVE.bapk;}
   if(LIVE.apk){document.getElementById("dl-main").href=LIVE.apk; document.getElementById("dl-meta").textContent=LIVE.size?"· "+LIVE.size+" MB":"";}
 }
 var _setLang=setLang; setLang=function(l){_setLang(l); renderLive();};
 (function(){
-  var KEY="lp-live",now=Date.now(),cached=null;
+  var KEY="lp-live-v4",now=Date.now(),cached=null;
   try{cached=JSON.parse(sessionStorage.getItem(KEY)||"null");}catch(e){}
-  if(cached&&now-cached.t<1800000){LIVE=cached.v; renderLive(); return;}
+  if(cached&&now-cached.t<600000){LIVE=cached.v; renderLive(); return;}
   var base="https://api.github.com/repos/prodypro-mi2009/LocalPlayer";
   Promise.all([fetch(base).then(function(r){return r.json();}),fetch(base+"/releases?per_page=30").then(function(r){return r.json();})]).then(function(a){
     var repo=a[0],rels=a[1],tot=0,v={};
     if(typeof repo.stargazers_count==="number") v.stars=repo.stargazers_count;
     if(Array.isArray(rels)){
-      var latest=rels.filter(function(r){return !r.draft&&!r.prerelease;})[0];
+      var isBeta=function(r){return r.prerelease||/beta/i.test((r.tag_name||"")+(r.name||""));};
+      var beta=rels.filter(function(r){return !r.draft&&isBeta(r);})[0];
+      if(beta){
+        v.btag=beta.tag_name; var bt=0;
+        (beta.assets||[]).forEach(function(x){bt+=x.download_count||0;});
+        v.bdl=bt;
+        var bapks=(beta.assets||[]).filter(function(x){return /\.apk$/i.test(x.name);});
+        if(bapks.length===1){v.bapk=bapks[0].browser_download_url; v.bsize=(bapks[0].size/1048576).toFixed(0);}
+      }
+      var latest=rels.filter(function(r){return !r.draft&&!isBeta(r);})[0];
       if(latest){
         (latest.assets||[]).forEach(function(x){tot+=x.download_count||0;});
         v.dl=tot;
