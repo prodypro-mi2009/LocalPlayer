@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.components
 
 import androidx.compose.foundation.background
@@ -12,6 +19,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -21,12 +29,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.localplayer.music.R
 import com.localplayer.music.ui.theme.rememberHaptics
+import kotlinx.coroutines.launch
 
 /** Fraction of the row width that has to be swiped before the action fires. Easy to tune. */
 const val SWIPE_TO_QUEUE_THRESHOLD = 0.7f
 
 /** How the song rows behave: swipe gestures on/off, and the optional "add to queue" button (used when swipe is off). */
-data class RowGestures(val swipe: Boolean = true, val queueButton: Boolean = false)
+data class RowGestures(val swipe: Boolean = true, val queueButton: Boolean = false, val queueNext: Boolean = true)
 
 val LocalRowGestures = androidx.compose.runtime.compositionLocalOf { RowGestures() }
 
@@ -58,16 +67,9 @@ fun SwipeToQueue(
     val toEnd = rememberUpdatedState(onSwipeToEnd)
     val toNext = rememberUpdatedState(onSwipeToNext)
     val state = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            when (value) {
-                SwipeToDismissBoxValue.EndToStart -> toEnd.value?.invoke()
-                SwipeToDismissBoxValue.StartToEnd -> toNext.value?.invoke()
-                SwipeToDismissBoxValue.Settled -> Unit
-            }
-            false // never settle in the dismissed position: the row stays where it is
-        },
         positionalThreshold = { distance -> distance * threshold },
     )
+    val scope = rememberCoroutineScope()
     // One haptic tick when the swipe crosses the commit point (the target flips away from Settled).
     val haptics = rememberHaptics()
     LaunchedEffect(state) {
@@ -76,6 +78,15 @@ fun SwipeToQueue(
     SwipeToDismissBox(
         state = state,
         modifier = modifier,
+        onDismiss = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.EndToStart -> toEnd.value?.invoke()
+                SwipeToDismissBoxValue.StartToEnd -> toNext.value?.invoke()
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+            // The row never stays in the dismissed position: it springs back to where it was.
+            scope.launch { state.reset() }
+        },
         enableDismissFromStartToEnd = onSwipeToNext != null,
         enableDismissFromEndToStart = onSwipeToEnd != null,
         backgroundContent = {
@@ -95,7 +106,7 @@ fun SwipeToQueue(
                     contentAlignment = if (toTheNext) Alignment.CenterStart else Alignment.CenterEnd,
                 ) {
                     Icon(
-                        imageVector = if (toTheNext) AppIcons.PlayNext else AppIcons.Queue,
+                        imageVector = if (toTheNext) AppIcons.PlayNext else AppIcons.PlayLast,
                         contentDescription = stringResource(
                             if (toTheNext) R.string.swipe_play_next else R.string.move_to_end_of_queue,
                         ),

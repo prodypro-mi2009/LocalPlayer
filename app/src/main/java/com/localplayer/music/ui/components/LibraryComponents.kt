@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.components
 
 import com.localplayer.music.ui.theme.albumGenreFont
@@ -63,6 +70,8 @@ data class SongActions(
     val onSwipeToQueue: (() -> Unit)? = null,
     /** Swipe RIGHT on the row: add as the NEXT song (right after the current one). Null = disabled. */
     val onSwipeToPlayNext: (() -> Unit)? = null,
+    /** The queue button (shown while swipe is off): Play next or Play last, as chosen in Settings. Null = no button. */
+    val onQueueButton: (() -> Unit)? = null,
 )
 
 @Composable
@@ -170,9 +179,14 @@ fun TrackRow(
                 Icon(AppIcons.Close, contentDescription = actions.removeLabel ?: stringResource(R.string.remove))
             }
         }
-        if (!gestures.swipe && gestures.queueButton && actions.onSwipeToQueue != null) {
-            IconButton(onClick = actions.onSwipeToQueue) {
-                Icon(AppIcons.Queue, contentDescription = stringResource(R.string.move_to_end_of_queue))
+        val queueAction = actions.onQueueButton ?: actions.onSwipeToQueue
+        if (!gestures.swipe && gestures.queueButton && queueAction != null) {
+            IconButton(onClick = queueAction) {
+                if (actions.onQueueButton != null && gestures.queueNext) {
+                    Icon(AppIcons.PlayNext, contentDescription = stringResource(R.string.play_next))
+                } else {
+                    Icon(AppIcons.PlayLast, contentDescription = stringResource(R.string.add_to_queue))
+                }
             }
         }
         IconButton(onClick = actions.onMore) {

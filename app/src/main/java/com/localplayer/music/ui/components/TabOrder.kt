@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.components
 
 /**
@@ -30,4 +37,14 @@ object TabOrder {
         if (index !in order.indices || to !in order.indices) return order
         return order.toMutableList().apply { add(to, removeAt(index)) }
     }
+
+    /** Names of hidden tabs -> set (unknown names ignored). */
+    fun parseHidden(raw: String?): Set<LibraryTab> =
+        raw.orEmpty().split(',').mapNotNull { t -> LibraryTab.entries.firstOrNull { it.name == t.trim() } }.toSet()
+
+    fun serializeHidden(hidden: Set<LibraryTab>): String = hidden.joinToString(",") { it.name }
+
+    /** The tabs that are shown: the order without the hidden ones. At least one tab always stays (never an empty app). */
+    fun visible(order: List<LibraryTab>, hidden: Set<LibraryTab>): List<LibraryTab> =
+        order.filter { it !in hidden }.ifEmpty { order.take(1) }
 }

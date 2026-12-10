@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.components
 
 import androidx.compose.material3.SnackbarDuration
@@ -35,6 +42,9 @@ class SongMenuController(
     private var menuTrack by mutableStateOf<TrackListItem?>(null)
     private var playlistTargetUris by mutableStateOf<List<String>?>(null)
 
+    /** Opens the "Add to playlist" dialog for one song (used by the Now Playing menu). */
+    fun showAddToPlaylist(uri: String) { playlistTargetUris = listOf(uri) }
+
     fun actionsFor(
         song: TrackListItem,
         onRemove: (() -> Unit)? = null,
@@ -45,6 +55,9 @@ class SongMenuController(
         removeLabel = removeLabel,
         onSwipeToQueue = { addToQueueEndWithUndo(song) },
         onSwipeToPlayNext = { playNextWithUndo(song) },
+        onQueueButton = {
+            if (viewModel.settings.queueButtonPlayNext.value) playNextWithUndo(song) else addToQueueEndWithUndo(song)
+        },
     )
 
     /**
@@ -132,8 +145,12 @@ class SongMenuController(
         val uris = playlistTargetUris
         if (uris != null) {
             val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+            val customOrder by viewModel.settings.playlistCustomOrder.collectAsStateWithLifecycle()
+            val savedOrder by viewModel.settings.playlistOrder.collectAsStateWithLifecycle()
             AddToPlaylistDialog(
-                playlists = playlists.orEmpty(),
+                playlists = if (customOrder) {
+                    com.localplayer.music.data.PlaylistOrder.apply(playlists.orEmpty(), savedOrder) { it.id }
+                } else playlists.orEmpty(),
                 onPick = { playlist ->
                     viewModel.addToPlaylist(playlist, uris)
                     playlistTargetUris = null

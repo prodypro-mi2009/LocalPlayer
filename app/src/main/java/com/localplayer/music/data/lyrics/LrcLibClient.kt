@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.lyrics
 
 import kotlinx.coroutines.Dispatchers
@@ -8,6 +15,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import kotlin.math.roundToLong
 
 /**
  * Minimal client for the public LRCLIB API (https://lrclib.net/api). Only the documented endpoints are used:
@@ -37,7 +45,7 @@ class LrcLibClient(private val userAgent: String) {
         // 1) exact lookup, when everything it needs is known. It is only a shortcut: a server error or a network
         //    problem here must NOT end the search, the normal search below is tried anyway.
         if (!album.isNullOrBlank() && !artist.isNullOrBlank() && durationMs > 0) {
-            val q = "track_name=${enc(title)}&artist_name=${enc(artist)}&album_name=${enc(album)}&duration=${Math.round(durationMs / 1000.0)}"
+            val q = "track_name=${enc(title)}&artist_name=${enc(artist)}&album_name=${enc(album)}&duration=${(durationMs / 1000.0).roundToLong()}"
             when (val r = get("$BASE/get?$q")) {
                 is Http.Ok -> parseObject(r.body)?.let { found[it.id] = it }
                 Http.Limited -> return@withContext Outcome.RateLimited
@@ -116,7 +124,7 @@ class LrcLibClient(private val userAgent: String) {
         while (true) {
             val n = reader.read(buffer)
             if (n < 0) break
-            out.append(buffer, 0, n)
+            out.appendRange(buffer, 0, n)
             if (out.length > MAX_CHARS) throw java.io.IOException("response too large")
         }
         return out.toString()

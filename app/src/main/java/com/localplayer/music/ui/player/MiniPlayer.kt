@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.player
 
 import com.localplayer.music.ui.theme.controlColor
@@ -21,8 +28,13 @@ import androidx.compose.material3.Text
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,6 +55,8 @@ fun MiniPlayer(
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
+    /** Previous / Play / Next take the shades of the cover (opt-in). */
+    coverColors: Boolean = false,
 ) {
     // Read only in the draw lambda of the progress bar below: a step redraws one 2 dp bar, nothing recomposes.
     val progress = rememberSmoothFraction(isPlaying, now.mediaId, durationMs, positionMs)
@@ -56,7 +70,10 @@ fun MiniPlayer(
             modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ArtworkImage(artwork = now.artwork, size = 44.dp)
+            ArtworkImage(
+                artwork = now.artwork,
+                size = 44.dp,
+            )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -73,9 +90,14 @@ fun MiniPlayer(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            val skipColor = controlColor(ControlColorGroup.PREV_NEXT)
+            // Same shades as in Now Playing: Play / Pause is the cover colour itself, Previous / Next a little lighter.
+            val coverTone by com.localplayer.music.ui.theme.rememberArtworkAccent(now.artwork, coverColors)
+            val behind = MaterialTheme.colorScheme.surface
+            val playShade = coverTone?.let { Color(com.localplayer.music.data.personalization.ColorMath.ensureContrast(vividCover(it).toArgb(), behind.toArgb(), 3.0)) }
+            val skipShade = playShade?.let { lerp(it, MaterialTheme.colorScheme.onSurface, 0.20f) }
+            val skipColor = skipShade ?: controlColor(ControlColorGroup.PREV_NEXT)
             val skipColors = if (skipColor != null) IconButtonDefaults.iconButtonColors(contentColor = skipColor) else IconButtonDefaults.iconButtonColors()
-            val playColor = controlColor(ControlColorGroup.PLAY_PAUSE)
+            val playColor = playShade ?: controlColor(ControlColorGroup.PLAY_PAUSE)
             val playColors = if (playColor != null) IconButtonDefaults.iconButtonColors(contentColor = playColor) else IconButtonDefaults.iconButtonColors()
             val previousSource = remember { MutableInteractionSource() }
             val playSource = remember { MutableInteractionSource() }
@@ -115,11 +137,17 @@ fun MiniPlayer(
                 )
             }
         }
-        LinearProgressIndicator(
-            progress = { progress.floatValue },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(2.dp),
-        )
+        if (now.isStream) {
+            // Live radio has no length: no progress line, the same 2 dp stay so the bar does not change height.
+            Spacer(Modifier.fillMaxWidth().height(2.dp))
+        } else {
+            LinearProgressIndicator(
+                progress = { progress.floatValue },
+                color = rememberProgressColor(now.artwork, MaterialTheme.colorScheme.primary),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp),
+            )
+        }
     }
 }

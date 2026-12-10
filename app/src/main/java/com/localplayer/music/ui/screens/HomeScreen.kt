@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.screens
 
 import com.localplayer.music.ui.components.SectionHeader
@@ -187,6 +194,17 @@ private fun HomeTab(viewModel: LibraryViewModel, nav: NavState, menu: SongMenuCo
     val playerState by viewModel.playerState.collectAsStateWithLifecycle()
     val currentId = playerState.nowPlaying?.mediaId?.toLongOrNull()
     val list = favorites ?: return
+    // Remember the covers of this screen (the 3 big tiles and the first 10 rows) so the next app start shows them
+    // at once; follows the list when the first favourites change.
+    val artworkRepository = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.localplayer.music.LocalPlayerApp).container.artwork
+    val startupRefs = remember(list) {
+        (list.mapNotNull { it.artworkRef() }.distinctBy { it.trackId }.take(3) + list.take(10).mapNotNull { it.artworkRef() })
+            .distinctBy { it.trackId }.map { it.trackId to it.lastModified }
+    }
+    LaunchedEffect(startupRefs) {
+        delay(2500)   // the covers are on screen and saved to the cache by then
+        artworkRepository.saveStartupSet(startupRefs)
+    }
     val yourMixDismissed by viewModel.settings.yourMixCardDismissed.collectAsStateWithLifecycle()
 
     val favState = rememberLazyListState()
@@ -226,7 +244,13 @@ private fun HomeTab(viewModel: LibraryViewModel, nav: NavState, menu: SongMenuCo
         }
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // The original row fades out exactly as the floating copy fades in: never two Shuffle rows on screen.
+                    .graphicsLayer {
+                        alpha = if (classicRow) 1f else 1f - ((away.value - fadeStartPx) / (rowHeightPx - fadeStartPx)).coerceIn(0f, 1f)
+                    }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -565,7 +589,7 @@ private fun AlbumsTab(viewModel: LibraryViewModel, nav: NavState) {
             },
             viewMode = if (gridMode) ViewMode.GRID else ViewMode.LIST,
             onToggleView = { gridMode = !gridMode; viewModel.settings.setGridMode("albums", gridMode) },
-            sortOptions = AlbumSort.entries.mapIndexed { i, _ -> SortOption(labels[i], i == sortIndex) { sortIndex = i } },
+            sortOptions = List(AlbumSort.entries.size) { i -> SortOption(labels[i], i == sortIndex) { sortIndex = i } },
         )
         if (gridMode) {
             LazyVerticalGrid(
@@ -1023,7 +1047,7 @@ fun ScanErrorBanner(
             }
             // A folder that can no longer be read: one tap removes it from the library (the files are never touched).
             error.treeUri?.let { uri ->
-                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     androidx.compose.material3.FilledTonalButton(
                         onClick = { repick.launch(null) },
                         colors = com.localplayer.music.ui.theme.tonalButtonColors(),

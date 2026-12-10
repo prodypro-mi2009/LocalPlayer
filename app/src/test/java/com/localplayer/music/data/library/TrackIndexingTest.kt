@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.library
 
 import org.junit.Assert.assertEquals
@@ -25,10 +32,10 @@ class TrackIndexingTest {
         assertEquals(derive("Rack feat. B").albumGroupKey, derive("Rack feat. B", override = "B").albumGroupKey)
     }
 
-    @Test fun sameAlbumTitleByDifferentArtistsIsADifferentAlbum() =
+    @Test fun sameAlbumTitleByDifferentArtistsIsADifferentAlbum(): Unit =
         assertNotEquals(derive("Artist A").albumGroupKey, derive("Artist B").albumGroupKey)
 
-    @Test fun albumArtistKeepsCompilationsTogether() =
+    @Test fun albumArtistKeepsCompilationsTogether(): Unit =
         assertEquals(derive("Artist A", "Various").albumGroupKey, derive("Artist B", "various").albumGroupKey)
 
     @Test fun emptyArtistHasNoPrimaryArtist() {

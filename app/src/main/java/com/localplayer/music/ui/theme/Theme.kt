@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.theme
 
 import android.os.Build
@@ -10,6 +17,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import com.localplayer.music.data.ThemeMode
 import com.localplayer.music.data.personalization.ControlColors
@@ -74,9 +82,12 @@ private val fallbackLight = lightColorScheme(
 fun LocalPlayerTheme(
     themeMode: ThemeMode,
     dynamicColor: Boolean,
-    controlColors: com.localplayer.music.data.personalization.ControlColors = com.localplayer.music.data.personalization.ControlColors.None,
+    controlColors: ControlColors = ControlColors.None,
     fonts: AppFonts = AppFonts.Default,
     pureMode: PureMode = PureMode.OFF,
+    lightSoftness: com.localplayer.music.data.personalization.LightSoftness = com.localplayer.music.data.personalization.LightSoftness.NORMAL,
+    /** Colour of the current cover (null = off): every accent role of the scheme is built from it. Ignored in pure mode. */
+    coverAccent: Color? = null,
     content: @Composable () -> Unit,
 ) {
     val dark = pureMode.forcedDark ?: themeMode.isDark(isSystemInDarkTheme())
@@ -88,9 +99,10 @@ fun LocalPlayerTheme(
         dark -> fallbackDark
         else -> fallbackLight
     }
-    val pure = if (dark) AppColors.TrueBlack else AppColors.TrueWhite
+    val pure = if (dark) AppColors.TrueBlack else Color(lightSoftness.background)
     val palette = PurePalette.of(pureMode)
-    val scheme = if (palette != null) pureScheme(palette) else base.copy(background = pure, surface = pure)
+    val plain = base.copy(background = pure, surface = pure).let { if (!dark && lightSoftness.cardDarken > 0f) it.softened(lightSoftness.cardDarken) else it }
+    val scheme = if (palette != null) pureScheme(palette) else if (coverAccent != null) coverScheme(plain, coverAccent, dark) else plain
     androidx.compose.runtime.CompositionLocalProvider(
         // Pure mode: buttons are exactly the opposite of the background, so the user's own colours are not applied.
         LocalControlColors provides (if (palette != null) ControlColors.None else controlColors),
@@ -160,3 +172,44 @@ fun tonalButtonColors(): androidx.compose.material3.ButtonColors =
     } else {
         androidx.compose.material3.ButtonDefaults.filledTonalButtonColors()
     }
+
+/**
+ * Accent roles (primary, containers, tertiary, tint) built from ONE colour: the cover's accent. Same hue everywhere,
+ * only the lightness changes (dark: light accent on a deep container; light: deep accent on a pale container).
+ * Backgrounds and surfaces are left as they are. Pure function of two colours: cheap, and cached by the caller's remember.
+ */
+internal fun coverScheme(base: ColorScheme, accent: Color, dark: Boolean): ColorScheme {
+    val hsl = FloatArray(3)
+    androidx.core.graphics.ColorUtils.colorToHSL(accent.toArgb(), hsl)
+    val hue = hsl[0]
+    fun tone(sat: Float, light: Float) = Color(androidx.core.graphics.ColorUtils.HSLToColor(floatArrayOf(hue, sat.coerceIn(0f, 1f), light)))
+    val s = hsl[1].coerceIn(0.35f, 0.75f)
+    return if (dark) base.copy(
+        primary = tone(s, 0.78f), onPrimary = tone(s, 0.16f),
+        primaryContainer = tone(s, 0.30f), onPrimaryContainer = tone(s, 0.90f),
+        secondary = tone(s * 0.6f, 0.78f), onSecondary = tone(s * 0.6f, 0.16f),
+        secondaryContainer = tone(s * 0.6f, 0.26f), onSecondaryContainer = tone(s * 0.6f, 0.90f),
+        tertiary = tone(s, 0.78f), onTertiary = tone(s, 0.16f),
+        tertiaryContainer = tone(s, 0.30f), onTertiaryContainer = tone(s, 0.90f),
+        inversePrimary = tone(s, 0.40f), surfaceTint = tone(s, 0.78f),
+    ) else base.copy(
+        primary = tone(s, 0.38f), onPrimary = Color.White,
+        primaryContainer = tone(s, 0.88f), onPrimaryContainer = tone(s, 0.14f),
+        secondary = tone(s * 0.6f, 0.38f), onSecondary = Color.White,
+        secondaryContainer = tone(s * 0.6f, 0.88f), onSecondaryContainer = tone(s * 0.6f, 0.14f),
+        tertiary = tone(s, 0.38f), onTertiary = Color.White,
+        tertiaryContainer = tone(s, 0.88f), onTertiaryContainer = tone(s, 0.14f),
+        inversePrimary = tone(s, 0.78f), surfaceTint = tone(s, 0.38f),
+    )
+}
+
+/** Light theme, softer: every card/container colour a little darker, so white cards do not glare on the grey background. */
+private fun ColorScheme.softened(amount: Float): ColorScheme {
+    fun d(c: Color) = androidx.compose.ui.graphics.lerp(c, Color.Black, amount)
+    return copy(
+        surfaceBright = d(surfaceBright), surfaceDim = d(surfaceDim),
+        surfaceContainerLowest = d(surfaceContainerLowest), surfaceContainerLow = d(surfaceContainerLow),
+        surfaceContainer = d(surfaceContainer), surfaceContainerHigh = d(surfaceContainerHigh),
+        surfaceContainerHighest = d(surfaceContainerHighest), surfaceVariant = d(surfaceVariant),
+    )
+}

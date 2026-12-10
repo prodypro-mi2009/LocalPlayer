@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.theme
 
 import org.junit.Assert.assertEquals
@@ -28,7 +35,7 @@ class MotionPhysicsTest {
     }
 
     @Test fun project_isLinearInVelocity() {
-        assertEquals(2f * MotionPhysics.project(300f), MotionPhysics.project(600f), 0.01f)
+        assertEquals(MotionPhysics.project(600f), 0.01f, 2f * MotionPhysics.project(300f))
     }
 
     @Test fun momentum_thresholdIs700InEitherDirection() {

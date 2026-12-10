@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.spotify
 
 import kotlin.math.abs
@@ -64,8 +71,7 @@ object YoutubeMatcher {
             if (!named) return false
         }
         val wanted = track.durationMs
-        if (wanted != null && wanted > 0 && hit.durationMs > 0 && abs(wanted - hit.durationMs) > DURATION_TOLERANCE_MS) return false
-        return true
+        return !(wanted != null && wanted > 0 && hit.durationMs > 0 && abs(wanted - hit.durationMs) > DURATION_TOLERANCE_MS)
     }
 
     /** The best matching result, or null (= not found). Prefers the artist's "Topic" channel, then "official audio". */

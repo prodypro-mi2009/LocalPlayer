@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.screens
 
 import androidx.compose.ui.unit.dp
@@ -177,9 +184,9 @@ private fun LyricsBody(viewModel: LibraryViewModel, load: LyricsLoad?, isPlaying
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                // The Greek labels are long ("Επεξεργασία στίχων"): there the two buttons sit one under the other, full width,
-                // instead of squeezing the second one into three lines. Every other language keeps the row.
-                val greek = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "el"
+                // Translated labels are longer than the English ones ("Επεξεργασία στίχων"): outside English the two buttons sit
+                // one under the other, full width, instead of squeezing the second one into three lines.
+                val greek = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language != "en"
                 val searchButton: @Composable (Modifier) -> Unit = { modifier ->
                     Button(onClick = onSearch, modifier = modifier, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)) {
                         Icon(AppIcons.Search, contentDescription = null, modifier = Modifier.size(18.dp))

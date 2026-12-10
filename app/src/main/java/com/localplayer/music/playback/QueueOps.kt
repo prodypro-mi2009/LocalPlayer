@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.playback
 
 import androidx.media3.common.MediaItem
@@ -68,7 +75,7 @@ object QueueOps {
      * Starts a new queue. Honors the Shuffle switch: with it on (or [forceShuffle], which turns it on) the started
      * song stays current at position 0 and every other song follows in a random order, each remembering its
      * list position as its rank. Stale Play next flags and ranks are stripped, so nothing leaks from an old queue.
-     * Callers prepare/play afterwards.
+     * Callers prepare/play afterward.
      */
     fun replaceQueue(p: Player, items: List<MediaItem>, startIndex: Int, forceShuffle: Boolean, random: Random = Random.Default) {
         if (items.isEmpty()) return
@@ -139,7 +146,7 @@ object QueueOps {
     private fun clearAround(p: Player, includeBefore: Boolean): Cleared? {
         val current = p.currentMediaItemIndex
         val count = p.mediaItemCount
-        if (current < 0 || current >= count) return null
+        if (current !in 0 until count) return null
         val before = if (includeBefore) (0 until current).mapNotNull { MediaItemFactory.playable(p.getMediaItemAt(it)) } else emptyList()
         val after = (current + 1 until count).mapNotNull { MediaItemFactory.playable(p.getMediaItemAt(it)) }
         if (before.isEmpty() && after.isEmpty()) return null

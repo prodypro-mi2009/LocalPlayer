@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.mix
 
 import com.localplayer.music.data.AppSettings
@@ -15,7 +22,7 @@ class MixOutput(val tracks: List<TrackListItem>, val notice: MixNotice, val gene
  * [MixRefresh.NEW_PLAYS_FOR_REFRESH] new plays, songs still visible), otherwise a freshly generated one. Cheap to call
  * from any screen: a saved Mix costs two small queries and no scoring work.
  */
-class MixRepository(private val database: AppDatabase, private val settings: AppSettings) {
+class MixRepository(database: AppDatabase, private val settings: AppSettings) {
     private val tracks = database.trackDao()
     private val listening = database.listeningDao()
     private val lock = Mutex()

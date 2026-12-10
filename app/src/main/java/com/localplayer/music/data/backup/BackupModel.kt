@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.backup
 
 /** One difference between the current settings and the backup, shown in the import preview. */
@@ -72,13 +79,13 @@ object BackupFormat {
         val root = try { MiniJson.parseObject(text) } catch (e: MiniJson.JsonException) { throw InvalidBackup("Not a valid JSON file: ${e.message}") }
         if (root["format"] != SETTINGS_FORMAT) throw InvalidBackup("This is not a LocalPlayer settings file")
         val schema = (root["schema"] as? Double)?.toInt() ?: throw InvalidBackup("Missing schema version")
-        if (schema < 1 || schema > SCHEMA) throw InvalidBackup("Unsupported backup version $schema (this app understands up to $SCHEMA)")
+        if (schema !in 1..SCHEMA) throw InvalidBackup("Unsupported backup version $schema (this app understands up to $SCHEMA)")
         val settings = root["settings"] as? Map<String, Any?> ?: throw InvalidBackup("Missing settings")
         return DecodedSettings(schema, root["appVersion"] as? String ?: "", settings)
     }
 
     /**
-     * Compares [current] (what this installation has now) with the validated [backup].
+     * Compares [current] (what this installation has now) with the validated `backup`.
      * Activation switches are skipped unless [restoreActivation] is true.
      */
     fun plan(

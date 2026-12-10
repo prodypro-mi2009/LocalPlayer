@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data
 
 import androidx.core.content.edit
@@ -10,6 +17,8 @@ import com.localplayer.music.data.effects.ReplayGainMode
 import com.localplayer.music.data.mix.MixRefresh
 import com.localplayer.music.data.mix.MixSettings
 import com.localplayer.music.data.personalization.ActionRowSide
+import com.localplayer.music.data.personalization.NpCoverShape
+import com.localplayer.music.data.personalization.SimplePillLayout
 import com.localplayer.music.data.personalization.ActionRowStyle
 import com.localplayer.music.data.personalization.BackButtonSide
 import com.localplayer.music.data.personalization.ControlColors
@@ -24,6 +33,7 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /** Small persistent app settings (SharedPreferences; local only). Every setting is exposed as a StateFlow. */
 class AppSettings(context: Context) {
+    private val appContext: Context = context.applicationContext
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private val _useMediaStoreScanner = MutableStateFlow(
@@ -99,13 +109,49 @@ class AppSettings(context: Context) {
 
     private fun clampBlurStrength(level: Int) = level.coerceIn(ArtworkBlur.MIN_LEVEL, ArtworkBlur.MAX_LEVEL)
 
-    private val _blurEverywhere = MutableStateFlow(prefs.getBoolean(KEY_BLUR_EVERYWHERE, false))
+    private val _blurEverywhere = MutableStateFlow(prefs.getBoolean(KEY_BLUR_EVERYWHERE, true))
     /** With the blurred cover on: also use it behind the rest of the app (off = only Now Playing). */
     val blurEverywhere: StateFlow<Boolean> = _blurEverywhere.asStateFlow()
 
     fun setBlurEverywhere(enabled: Boolean) {
         prefs.edit { putBoolean(KEY_BLUR_EVERYWHERE, enabled) }
         _blurEverywhere.value = enabled
+    }
+
+    private val _appCoverTheme = MutableStateFlow(prefs.getBoolean(KEY_APP_COVER_THEME, false))
+    /** The whole app (queue, home, buttons) takes the colour of the cover instead of the theme / Material You colours. Off by default. */
+    val appCoverTheme: StateFlow<Boolean> = _appCoverTheme.asStateFlow()
+
+    fun setAppCoverTheme(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_APP_COVER_THEME, enabled) }
+        _appCoverTheme.value = enabled
+    }
+
+    /** The cover colour of the last song (ARGB; 0 = none yet). Only so the next start does not flash the plain theme first; not part of the backup. */
+    val lastCoverAccent: Int get() = prefs.getInt(KEY_LAST_COVER_ACCENT, 0)
+
+    fun setLastCoverAccent(argb: Int) {
+        if (prefs.getInt(KEY_LAST_COVER_ACCENT, 0) != argb) prefs.edit { putInt(KEY_LAST_COVER_ACCENT, argb) }
+    }
+
+    private val _playlistCustomOrder = MutableStateFlow(prefs.getBoolean(KEY_PLAYLIST_CUSTOM_ORDER, false))
+    /** The playlists in "Add to playlist" are shown in the user's own order (off = the default order). */
+    val playlistCustomOrder: StateFlow<Boolean> = _playlistCustomOrder.asStateFlow()
+
+    fun setPlaylistCustomOrder(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_PLAYLIST_CUSTOM_ORDER, enabled) }
+        _playlistCustomOrder.value = enabled
+    }
+
+    private val _playlistOrder = MutableStateFlow(
+        prefs.getString(KEY_PLAYLIST_ORDER, "").orEmpty().split(',').mapNotNull { it.toLongOrNull() },
+    )
+    /** Playlist ids in the user's own order (playlists not in the list follow after them). Not stored in the database. */
+    val playlistOrder: StateFlow<List<Long>> = _playlistOrder.asStateFlow()
+
+    fun setPlaylistOrder(ids: List<Long>) {
+        prefs.edit { putString(KEY_PLAYLIST_ORDER, ids.joinToString(",")) }
+        _playlistOrder.value = ids
     }
 
     private val _backgroundVersion = MutableStateFlow(prefs.getLong(KEY_BACKGROUND, 0L))
@@ -127,13 +173,116 @@ class AppSettings(context: Context) {
         _backgroundDim.value = v
     }
 
+    private val _npHideCast = MutableStateFlow(prefs.getBoolean(KEY_NP_HIDE_CAST, false))
+    /** Now Playing: hide the audio-output (cast) button in the top bar. */
+    val npHideCast: StateFlow<Boolean> = _npHideCast.asStateFlow()
+    fun setNpHideCast(value: Boolean) { prefs.edit { putBoolean(KEY_NP_HIDE_CAST, value) }; _npHideCast.value = value }
+
+    private val _npHideCollapse = MutableStateFlow(prefs.getBoolean(KEY_NP_HIDE_COLLAPSE, false))
+    /** Now Playing: hide the collapse arrow (pulling the player down still closes it). */
+    val npHideCollapse: StateFlow<Boolean> = _npHideCollapse.asStateFlow()
+    fun setNpHideCollapse(value: Boolean) { prefs.edit { putBoolean(KEY_NP_HIDE_COLLAPSE, value) }; _npHideCollapse.value = value }
+
+    private val _npSubtleHeart = MutableStateFlow(prefs.getBoolean(KEY_NP_SUBTLE_HEART, false))
+    /** A smaller, softer heart instead of the large bright red one. */
+    val npSubtleHeart: StateFlow<Boolean> = _npSubtleHeart.asStateFlow()
+    fun setNpSubtleHeart(value: Boolean) { prefs.edit { putBoolean(KEY_NP_SUBTLE_HEART, value) }; _npSubtleHeart.value = value }
+
+    private val _simpleButtons = MutableStateFlow(prefs.getBoolean(KEY_SIMPLE_BUTTONS, false))
+    /** Plain buttons: no background behind the Now Playing buttons and the button colour settings are switched off. */
+    val simpleButtons: StateFlow<Boolean> = _simpleButtons.asStateFlow()
+
+    fun setSimpleButtons(value: Boolean) {
+        prefs.edit { putBoolean(KEY_SIMPLE_BUTTONS, value) }
+        _simpleButtons.value = value
+    }
+
+    private val _progressColor = MutableStateFlow(
+        com.localplayer.music.data.personalization.ColorMath.parseHex(prefs.getString(KEY_PROGRESS_COLOR, "").orEmpty())?.let { it or (0xFF shl 24) },
+    )
+    /** Colour of the progress bar (Now Playing and the bar at the bottom). Null = the normal colour. */
+    val progressColor: StateFlow<Int?> = _progressColor.asStateFlow()
+    fun setProgressColor(argb: Int?) {
+        prefs.edit { if (argb == null) remove(KEY_PROGRESS_COLOR) else putString(KEY_PROGRESS_COLOR, com.localplayer.music.data.personalization.ColorMath.toHex(argb)) }
+        _progressColor.value = argb?.let { it or (0xFF shl 24) }
+    }
+
+    private val _progressArtMix = MutableStateFlow(prefs.getBoolean(KEY_PROGRESS_ART_MIX, false))
+    /** The progress bar colour is mixed with the colour of the song's cover. Off by default. */
+    val progressArtMix: StateFlow<Boolean> = _progressArtMix.asStateFlow()
+    fun setProgressArtMix(value: Boolean) { prefs.edit { putBoolean(KEY_PROGRESS_ART_MIX, value) }; _progressArtMix.value = value }
+
+    private val _simplePlayColor = MutableStateFlow(
+        com.localplayer.music.data.personalization.ColorMath.parseHex(prefs.getString(KEY_SIMPLE_PLAY_COLOR, "").orEmpty())?.let { it or (0xFF shl 24) },
+    )
+    /** With the simple buttons: colour of the round Play / Pause button (the symbol stays white). Null = the theme colour. */
+    val simplePlayColor: StateFlow<Int?> = _simplePlayColor.asStateFlow()
+    fun setSimplePlayColor(argb: Int?) {
+        prefs.edit { if (argb == null) remove(KEY_SIMPLE_PLAY_COLOR) else putString(KEY_SIMPLE_PLAY_COLOR, com.localplayer.music.data.personalization.ColorMath.toHex(argb)) }
+        _simplePlayColor.value = argb?.let { it or (0xFF shl 24) }
+    }
+
+    private val _miniCoverButtons = MutableStateFlow(prefs.getBoolean(KEY_MINI_COVER_BUTTONS, false))
+    /** The mini player's Previous / Play / Next take the shades of the cover (like Next / Previous in Now Playing). Off by default. */
+    val miniCoverButtons: StateFlow<Boolean> = _miniCoverButtons.asStateFlow()
+    fun setMiniCoverButtons(value: Boolean) { prefs.edit { putBoolean(KEY_MINI_COVER_BUTTONS, value) }; _miniCoverButtons.value = value }
+
+    private val _simplePlayArtMix = MutableStateFlow(prefs.getBoolean(KEY_SIMPLE_PLAY_ART_MIX, false))
+    /** The Play / Pause colour is mixed with the colour of the song's cover. Off by default. */
+    val simplePlayArtMix: StateFlow<Boolean> = _simplePlayArtMix.asStateFlow()
+    fun setSimplePlayArtMix(value: Boolean) { prefs.edit { putBoolean(KEY_SIMPLE_PLAY_ART_MIX, value) }; _simplePlayArtMix.value = value }
+
+    private val _simplePillLayout = MutableStateFlow(SimplePillLayout.fromKey(prefs.getString(KEY_SIMPLE_PILL_LAYOUT, null)))
+    /** Where the Shuffle / Repeat / Sleep / Lyrics buttons sit with the simple buttons. */
+    val simplePillLayout: StateFlow<SimplePillLayout> = _simplePillLayout.asStateFlow()
+    fun setSimplePillLayout(value: SimplePillLayout) { prefs.edit { putString(KEY_SIMPLE_PILL_LAYOUT, value.key) }; _simplePillLayout.value = value }
+
+    /** Id of the thank-you message the user has already seen ("" = none). Internal, not part of a backup. */
+    var thanksSeenId: String
+        get() = prefs.getString(KEY_THANKS_SEEN, "").orEmpty()
+        set(value) = prefs.edit { putString(KEY_THANKS_SEEN, value) }
+
+    private val _npCoverShape = MutableStateFlow(NpCoverShape.fromKey(prefs.getString(KEY_NP_COVER_SHAPE, null)))
+    /** Shape of the Now Playing cover (same size for every shape). */
+    val npCoverShape: StateFlow<NpCoverShape> = _npCoverShape.asStateFlow()
+    fun setNpCoverShape(value: NpCoverShape) { prefs.edit { putString(KEY_NP_COVER_SHAPE, value.key) }; _npCoverShape.value = value }
+
+    private val _pillStyle = MutableStateFlow(com.localplayer.music.data.personalization.PillStyle.fromKey(prefs.getString(KEY_PILL_STYLE, null)))
+    /** Look of the Shuffle / Repeat / Sleep timer / Lyrics row (both button styles). */
+    val pillStyle: StateFlow<com.localplayer.music.data.personalization.PillStyle> = _pillStyle.asStateFlow()
+    fun setPillStyle(value: com.localplayer.music.data.personalization.PillStyle) { prefs.edit { putString(KEY_PILL_STYLE, value.key) }; _pillStyle.value = value }
+
+    private val _npCoverCorner = MutableStateFlow(prefs.getInt(KEY_NP_COVER_CORNER, DEFAULT_NP_COVER_CORNER).coerceIn(0, MAX_NP_COVER_CORNER))
+    /** Corner radius (dp) of the Now Playing cover when the shape is the normal rounded one. */
+    val npCoverCorner: StateFlow<Int> = _npCoverCorner.asStateFlow()
+    fun setNpCoverCorner(value: Int) {
+        val v = value.coerceIn(0, MAX_NP_COVER_CORNER)
+        prefs.edit { putInt(KEY_NP_COVER_CORNER, v) }
+        _npCoverCorner.value = v
+    }
+
+    private val _playerButtonBg = MutableStateFlow(prefs.getFloat(KEY_PLAYER_BUTTON_BG, 1f).coerceIn(0f, 1f))
+    /** Strength of the background behind the Now Playing buttons: 1 = as designed, 0 = flat (icons only). */
+    val playerButtonBg: StateFlow<Float> = _playerButtonBg.asStateFlow()
+
+    fun setPlayerButtonBg(value: Float) {
+        val v = value.coerceIn(0f, 1f)
+        prefs.edit { putFloat(KEY_PLAYER_BUTTON_BG, v) }
+        _playerButtonBg.value = v
+    }
+
     private val _language = MutableStateFlow(AppLanguage.fromTag(prefs.getString(KEY_LANGUAGE, null)))
     /** Interface language (English / Greek). Applied by recreating the activity with a wrapped context. */
     val language: StateFlow<AppLanguage> = _language.asStateFlow()
 
+    private val _languageChosen = MutableStateFlow(prefs.contains(KEY_LANGUAGE))
+    /** False until the user has picked a language once (the first-run language page is shown until then). */
+    val languageChosen: StateFlow<Boolean> = _languageChosen.asStateFlow()
+
     fun setLanguage(language: AppLanguage) {
         prefs.edit { putString(KEY_LANGUAGE, language.tag) }
         _language.value = language
+        _languageChosen.value = true
     }
 
     private val _tabOrder = MutableStateFlow(prefs.getString(KEY_TAB_ORDER, null))
@@ -143,6 +292,15 @@ class AppSettings(context: Context) {
     fun setTabOrder(raw: String?) {
         prefs.edit { if (raw == null) remove(KEY_TAB_ORDER) else putString(KEY_TAB_ORDER, raw) }
         _tabOrder.value = raw
+    }
+
+    private val _hiddenTabs = MutableStateFlow(prefs.getString(KEY_HIDDEN_TABS, "").orEmpty())
+    /** Names of the library tabs the user has removed (comma separated; empty = all tabs shown). The tabs themselves are only hidden. */
+    val hiddenTabs: StateFlow<String> = _hiddenTabs.asStateFlow()
+
+    fun setHiddenTabs(raw: String) {
+        prefs.edit { putString(KEY_HIDDEN_TABS, raw) }
+        _hiddenTabs.value = raw
     }
 
     private val _controlColors = MutableStateFlow(ControlColors.parse(prefs.getString(KEY_CONTROL_COLORS, null)))
@@ -181,6 +339,15 @@ class AppSettings(context: Context) {
         _pureMode.value = mode
     }
 
+    private val _lightSoftness = MutableStateFlow(com.localplayer.music.data.personalization.LightSoftness.fromKey(prefs.getString(KEY_LIGHT_SOFTNESS, null)))
+    /** Brightness of the light theme (NORMAL = pure white). Off (NORMAL) by default. */
+    val lightSoftness: StateFlow<com.localplayer.music.data.personalization.LightSoftness> = _lightSoftness.asStateFlow()
+
+    fun setLightSoftness(level: com.localplayer.music.data.personalization.LightSoftness) {
+        prefs.edit { putString(KEY_LIGHT_SOFTNESS, level.key) }
+        _lightSoftness.value = level
+    }
+
     private val _lyricsAlignment = MutableStateFlow(LyricsAlignment.fromKey(prefs.getString(KEY_LYRICS_ALIGNMENT, null)))
     val lyricsAlignment: StateFlow<LyricsAlignment> = _lyricsAlignment.asStateFlow()
 
@@ -215,8 +382,26 @@ class AppSettings(context: Context) {
             prefs.edit { if (value == null) remove(KEY_MIX_SNAPSHOT) else putString(KEY_MIX_SNAPSHOT, value.serialize()) }
         }
 
-    private val _autoUpdateCheck = MutableStateFlow(prefs.getBoolean(KEY_AUTO_UPDATE, false))
-    /** Check GitHub Releases for a newer version at most once a week, 15 s after the app opens. Off by default. */
+    private val _androidNoticeSeen = MutableStateFlow(prefs.getBoolean(KEY_ANDROID_NOTICE_SEEN, false))
+    /** The one-time notice about Android developer registration has been shown (not part of the backup: it is a per-device fact). */
+    val androidNoticeSeen: StateFlow<Boolean> = _androidNoticeSeen.asStateFlow()
+
+    fun markAndroidNoticeSeen() {
+        prefs.edit { putBoolean(KEY_ANDROID_NOTICE_SEEN, true) }
+        _androidNoticeSeen.value = true
+    }
+
+    private val _autoUpdateCheck = MutableStateFlow(
+        // 2.1.4: update checks are on for everyone, including existing installs, ONCE. After that the user's own
+        // choice (switching it off in About) is respected and never overridden again.
+        if (!prefs.getBoolean(KEY_AUTO_UPDATE_DEFAULT_ON, false)) {
+            prefs.edit { putBoolean(KEY_AUTO_UPDATE, true); putBoolean(KEY_AUTO_UPDATE_DEFAULT_ON, true) }
+            true
+        } else {
+            prefs.getBoolean(KEY_AUTO_UPDATE, true)
+        },
+    )
+    /** Check GitHub Releases for a newer version at most once a week, 15 s after the app opens. On by default. */
     val autoUpdateCheck: StateFlow<Boolean> = _autoUpdateCheck.asStateFlow()
 
     fun setAutoUpdateCheck(value: Boolean) {
@@ -247,7 +432,9 @@ class AppSettings(context: Context) {
     private val _keepPlayerAfterClose = MutableStateFlow(prefs.getBoolean(KEY_KEEP_AFTER_CLOSE, false))
     /**
      * Swiping the app away from Recent apps keeps the player service: a song that plays keeps playing with its notification,
-     * a paused one stays as a dimmed (stopped) player card that Play brings back. OFF by default: closing the app stops everything.
+     * a paused one stays as a dimmed (stopped) player card that Play brings back. OFF by default: closing the app stops
+     * playback, but the dimmed resume card stays in the quick settings (always, see PlaybackResumption) and Play on it
+     * brings the saved queue back.
      */
     val keepPlayerAfterClose: StateFlow<Boolean> = _keepPlayerAfterClose.asStateFlow()
 
@@ -283,6 +470,21 @@ class AppSettings(context: Context) {
     fun setLyricsInPlayer(value: Boolean) {
         prefs.edit { putBoolean(KEY_LYRICS_IN_PLAYER, value) }
         _lyricsInPlayer.value = value
+    }
+
+    /** Version name for which the welcome guide was last shown ("" = never). Internal, not part of a backup. */
+    var welcomeSeenVersion: String
+        get() = prefs.getString(KEY_WELCOME_SEEN, "").orEmpty()
+        set(value) = prefs.edit { putString(KEY_WELCOME_SEEN, value) }
+
+    private val _welcomeSeen = MutableStateFlow(prefs.getStringSet(KEY_WELCOME_ITEMS, emptySet()).orEmpty().toSet())
+    /** Ids of the welcome-guide lines the user has already opened. Internal, not part of a backup. */
+    val welcomeSeen: StateFlow<Set<String>> = _welcomeSeen.asStateFlow()
+
+    fun markWelcomeSeen(id: String) {
+        val next = _welcomeSeen.value + id
+        prefs.edit { putStringSet(KEY_WELCOME_ITEMS, next) }
+        _welcomeSeen.value = next
     }
 
     private val _hideFileInfoChip = MutableStateFlow(prefs.getBoolean(KEY_HIDE_FILE_INFO_CHIP, false))
@@ -398,6 +600,15 @@ class AppSettings(context: Context) {
         _jamEnabled.value = value
     }
 
+    private val _streamsEnabled = MutableStateFlow(prefs.getBoolean(KEY_STREAMS, false))
+    /** Internet radio: playing a stream link pasted in Search. Off until switched on in Settings > Audio > Playback. */
+    val streamsEnabled: StateFlow<Boolean> = _streamsEnabled.asStateFlow()
+
+    fun setStreamsEnabled(value: Boolean) {
+        prefs.edit { putBoolean(KEY_STREAMS, value) }
+        _streamsEnabled.value = value
+    }
+
     private val _queueButton = MutableStateFlow(prefs.getBoolean(KEY_QUEUE_BUTTON, false))
     /** A button on every song row that appends it to the queue. Only shown while swipe actions are off. */
     val queueButtonEnabled: StateFlow<Boolean> = _queueButton.asStateFlow()
@@ -405,6 +616,15 @@ class AppSettings(context: Context) {
     fun setQueueButtonEnabled(value: Boolean) {
         prefs.edit { putBoolean(KEY_QUEUE_BUTTON, value) }
         _queueButton.value = value
+    }
+
+    private val _queueButtonNext = MutableStateFlow(prefs.getBoolean(KEY_QUEUE_BUTTON_NEXT, true))
+    /** What the queue button does: true = Play next (default), false = Play last (end of the queue). */
+    val queueButtonPlayNext: StateFlow<Boolean> = _queueButtonNext.asStateFlow()
+
+    fun setQueueButtonPlayNext(value: Boolean) {
+        prefs.edit { putBoolean(KEY_QUEUE_BUTTON_NEXT, value) }
+        _queueButtonNext.value = value
     }
 
     private val _downloadFolder = MutableStateFlow(prefs.getString(KEY_DOWNLOAD_FOLDER, null))
@@ -496,7 +716,9 @@ class AppSettings(context: Context) {
         private const val KEY_DOWNLOAD_FOLDER = "downloadFolder"
         private const val KEY_SWIPE_ACTIONS = "swipeActionsEnabled"
         private const val KEY_QUEUE_BUTTON = "queueButtonEnabled"
+        private const val KEY_QUEUE_BUTTON_NEXT = "queueButtonPlayNext"
         private const val KEY_JAM = "jamEnabled"
+        private const val KEY_STREAMS = "streamsEnabled"
         private const val KEY_RG = "replayGainEnabled"
         private const val KEY_RG_MODE = "replayGainMode"
         private const val KEY_RG_CLIP = "replayGainPreventClipping"
@@ -509,11 +731,15 @@ class AppSettings(context: Context) {
         private const val KEY_LYRICS_IN_PLAYER = "lyricsInPlayer"
         private const val KEY_KEEP_AFTER_CLOSE = "keepPlayerAfterClose"
         private const val KEY_HIDE_FILE_INFO_CHIP = "hideFileInfoChip"
+        private const val KEY_WELCOME_SEEN = "welcomeSeenVersion"
+        private const val KEY_WELCOME_ITEMS = "welcomeSeenItems"
         private const val KEY_LYRICS_FILL = "lyricsFill"
         private const val KEY_BACK_BUTTON_SIDE = "backButtonSide"
         private const val KEY_ACTION_ROW_STYLE = "actionRowStyle"
         private const val KEY_ACTION_ROW_SIDE = "actionRowSide"
         private const val KEY_AUTO_UPDATE = "autoUpdateCheck"
+        private const val KEY_ANDROID_NOTICE_SEEN = "androidNoticeSeen"
+        private const val KEY_AUTO_UPDATE_DEFAULT_ON = "autoUpdateDefaultOnDone"
         private const val KEY_BETA_UPDATES = "includeBetaUpdates"
         private const val KEY_AUTO_BACKUP = "autoBackupEnabled"
         private const val KEY_AUTO_BACKUP_FOLDER = "autoBackupFolder"
@@ -529,6 +755,7 @@ class AppSettings(context: Context) {
         private const val KEY_MIX_SETTINGS = "mixSettings"
         private const val KEY_MIX_SNAPSHOT = "mixSnapshot"
         private const val KEY_PURE_MODE = "pureMode"
+        private const val KEY_LIGHT_SOFTNESS = "lightSoftness"
         private const val KEY_LYRICS_ALIGNMENT = "lyricsAlignment"
         private const val KEY_YOUR_MIX_DISMISSED = "yourMixCardDismissed"
         private const val KEY_CONTROL_COLORS = "controlColors"
@@ -537,6 +764,7 @@ class AppSettings(context: Context) {
         const val PREFS_NAME = "settings"
         const val KEY_LANGUAGE = "language"
         private const val KEY_TAB_ORDER = "tabOrder"
+        private const val KEY_HIDDEN_TABS = "hiddenTabs"
         const val DEFAULT_DIM = 0.78f
         /** Keeps the persisted value inside 0..1 (and recovers from NaN). */
         fun clampDim(value: Float): Float = if (value.isNaN()) DEFAULT_DIM else value.coerceIn(0f, 1f)
@@ -549,8 +777,29 @@ class AppSettings(context: Context) {
         private const val KEY_ARTWORK_COLORS = "artworkColors"
         private const val KEY_ARTWORK_BLUR = "artworkBlur"
         private const val KEY_BLUR_EVERYWHERE = "blurEverywhere"
+        private const val KEY_APP_COVER_THEME = "appCoverTheme"
+        private const val KEY_LAST_COVER_ACCENT = "lastCoverAccent"
+        private const val KEY_PLAYLIST_CUSTOM_ORDER = "playlistCustomOrder"
+        private const val KEY_PLAYLIST_ORDER = "playlistOrder"
         private const val KEY_BLUR_STRENGTH = "blurStrength"
         private const val KEY_BACKGROUND = "backgroundVersion"
         private const val KEY_BACKGROUND_DIM = "backgroundDim"
+        private const val KEY_PLAYER_BUTTON_BG = "playerButtonBg"
+        private const val KEY_SIMPLE_BUTTONS = "simpleButtons"
+        private const val KEY_PROGRESS_COLOR = "progressColor"
+        private const val KEY_PROGRESS_ART_MIX = "progressArtMix"
+        private const val KEY_SIMPLE_PLAY_COLOR = "simplePlayColor"
+        private const val KEY_SIMPLE_PLAY_ART_MIX = "simplePlayArtMix"
+        private const val KEY_SIMPLE_PILL_LAYOUT = "simplePillLayout"
+        private const val KEY_MINI_COVER_BUTTONS = "miniCoverButtons"
+        private const val KEY_THANKS_SEEN = "thanksSeenId"
+        private const val KEY_NP_COVER_SHAPE = "npCoverShape"
+        private const val KEY_NP_COVER_CORNER = "npCoverCorner"
+        private const val KEY_PILL_STYLE = "pillStyle"
+        const val DEFAULT_NP_COVER_CORNER = 64
+        const val MAX_NP_COVER_CORNER = 120
+        private const val KEY_NP_HIDE_CAST = "npHideCast"
+        private const val KEY_NP_HIDE_COLLAPSE = "npHideCollapse"
+        private const val KEY_NP_SUBTLE_HEART = "npSubtleHeart"
     }
 }

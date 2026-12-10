@@ -1,5 +1,13 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.artwork
 
+import androidx.core.graphics.scale
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -14,7 +22,7 @@ import kotlin.math.min
  * The user's own playlist covers. A picked picture is copied once into the app's private storage as a small square
  * JPEG (centre-cropped, at most [TARGET] px), so no storage permission or URI grant is needed and a huge photo never
  * sits in memory. Every save gets a NEW file name (`<playlistId>-<time>.jpg`), so nothing has to be invalidated;
- * the old file is deleted afterwards. Nothing is uploaded anywhere.
+ * the old file is deleted afterward. Nothing is uploaded anywhere.
  */
 class PlaylistCoverStore(private val context: Context) {
     private val dir get() = File(context.filesDir, "playlist_covers")
@@ -35,7 +43,7 @@ class PlaylistCoverStore(private val context: Context) {
             } ?: return@withContext null
             val side = min(decoded.width, decoded.height)
             val square = Bitmap.createBitmap(decoded, (decoded.width - side) / 2, (decoded.height - side) / 2, side, side)
-            val finalBitmap = if (side > TARGET) Bitmap.createScaledBitmap(square, TARGET, TARGET, true) else square
+            val finalBitmap = if (side > TARGET) square.scale(TARGET, TARGET) else square
             dir.mkdirs()
             val name = "$playlistId-${System.currentTimeMillis()}.jpg"
             val temp = File(dir, "$name.tmp")
@@ -64,10 +72,10 @@ class PlaylistCoverStore(private val context: Context) {
     }
 
     /** The decoded cover if it is already in memory (no I/O). */
-    fun peek(name: String): Bitmap? = cache.get(name)
+    fun peek(name: String): Bitmap? = cache[name]
 
     suspend fun load(name: String): Bitmap? = withContext(Dispatchers.IO) {
-        cache.get(name) ?: try {
+        cache[name] ?: try {
             BitmapFactory.decodeFile(file(name).path)?.also { cache.put(name, it) }
         } catch (e: Exception) {
             null

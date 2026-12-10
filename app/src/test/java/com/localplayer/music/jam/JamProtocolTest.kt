@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.jam
 
 import java.io.ByteArrayInputStream
@@ -47,8 +54,8 @@ class JamProtocolTest {
 
     @Test
     fun typedAddressUsesTheDefaultPort() {
-        assertEquals(JamInvite("10.0.0.2", JAM_DEFAULT_PORT, "123456"), JamInvite.fromParts(" 10.0.0.2 ", "123456"))
-        assertEquals(JamInvite("10.0.0.2", 8766, "123456"), JamInvite.fromParts("10.0.0.2:8766", "123456"))
+        assertEquals(JamInvite.fromParts(" 10.0.0.2 ", "123456"), JamInvite("10.0.0.2", JAM_DEFAULT_PORT, "123456"))
+        assertEquals(JamInvite.fromParts("10.0.0.2:8766", "123456"), JamInvite("10.0.0.2", 8766, "123456"))
         assertNull(JamInvite.fromParts("10.0.0.2:abc", "123456"))
         assertNull(JamInvite.fromParts("10.0.0.2", "12345"))
     }
@@ -137,11 +144,11 @@ class JamProtocolTest {
     fun rangeHeadersAreUnderstood() {
         assertEquals(HttpRange.Full, HttpRange.parse(null, 1000))
         assertEquals(HttpRange.Full, HttpRange.parse("items=0-5", 1000))
-        assertEquals(HttpRange.Partial(0, 999), HttpRange.parse("bytes=0-", 1000))
-        assertEquals(HttpRange.Partial(100, 199), HttpRange.parse("bytes=100-199", 1000))
-        assertEquals(HttpRange.Partial(900, 999), HttpRange.parse("bytes=900-5000", 1000))
-        assertEquals(HttpRange.Partial(950, 999), HttpRange.parse("bytes=-50", 1000))
-        assertEquals(HttpRange.Partial(0, 999), HttpRange.parse("bytes=-5000", 1000))
+        assertEquals(HttpRange.parse("bytes=0-", 1000), HttpRange.Partial(0, 999))
+        assertEquals(HttpRange.parse("bytes=100-199", 1000), HttpRange.Partial(100, 199))
+        assertEquals(HttpRange.parse("bytes=900-5000", 1000), HttpRange.Partial(900, 999))
+        assertEquals(HttpRange.parse("bytes=-50", 1000), HttpRange.Partial(950, 999))
+        assertEquals(HttpRange.parse("bytes=-5000", 1000), HttpRange.Partial(0, 999))
         assertEquals(HttpRange.Unsatisfiable, HttpRange.parse("bytes=1000-", 1000))
         assertEquals(HttpRange.Unsatisfiable, HttpRange.parse("bytes=200-100", 1000))
         assertEquals(HttpRange.Full, HttpRange.parse("bytes=0-1,5-6", 1000))
@@ -163,11 +170,11 @@ class JamProtocolTest {
         val playing = JamState(1, "h", emptyList(), emptyList(), 0, true, positionMs = 10_000, anchorMs = 500)
         assertEquals(10_300L, JamSync.expectedPositionMs(playing, 800))
         assertEquals(10_000L, JamSync.expectedPositionMs(playing.copy(playing = false), 800))
-        assertEquals(JamSync.Fix.Speed(1f), JamSync.fix(10_030, 10_000))
+        assertEquals(JamSync.fix(10_030, 10_000), JamSync.Fix.Speed(1f))
         assertEquals(JamSync.Fix.Speed(0.97f), JamSync.fix(10_100, 10_000)) // ahead: slow down
         assertEquals(JamSync.Fix.Speed(1.03f), JamSync.fix(9_900, 10_000)) // behind: speed up
-        assertEquals(JamSync.Fix.Seek(10_000), JamSync.fix(11_000, 10_000))
-        assertEquals(JamSync.Fix.Seek(0), JamSync.fix(5_000, -20))
+        assertEquals(JamSync.fix(11_000, 10_000), JamSync.Fix.Seek(10_000))
+        assertEquals(JamSync.fix(5_000, -20), JamSync.Fix.Seek(0))
     }
 
     @Test

@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.player
 
 import androidx.compose.animation.core.Animatable
@@ -13,6 +20,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -228,23 +237,31 @@ fun QueueList(
     LaunchedEffect(draggedKey) {
         if (draggedKey == null) return@LaunchedEffect
         var lastFrame = withFrameNanos { it }
+        // How long (in ticks) the row has been held at an edge: the longer, the faster the list moves (up to 3x).
+        var held = 0f
         while (isActive) {
             val frame = withFrameNanos { it }
             // `ticks` = how many 16 ms ticks this frame covers (about 1.0 at 60 Hz). Clamped against stalled frames.
             val ticks = ((frame - lastFrame) / 16_000_000f).coerceIn(0f, 3f)
             lastFrame = frame
-            if (draggedKey == null || released) continue
+            if (draggedKey == null || released) { held = 0f; continue }
             val info = listState.layoutInfo
             val center = overlayTop + rowPx / 2f
-            val zone = 96f
-            val speed = when {
-                center < info.viewportStartOffset + zone -> -(info.viewportStartOffset + zone - center) / 4f
-                center > info.viewportEndOffset - zone -> (center - (info.viewportEndOffset - zone)) / 4f
+            val zone = 140f
+            val depth = when {
+                center < info.viewportStartOffset + zone -> -(info.viewportStartOffset + zone - center)
+                center > info.viewportEndOffset - zone -> center - (info.viewportEndOffset - zone)
                 else -> 0f
             }
-            if (speed != 0f) {
-                listState.scrollBy(speed * ticks)
+            if (depth != 0f) {
+                held += ticks
+                // Never crawls (at least 8 px per tick) and speeds up with the depth and with the time held.
+                val base = (abs(depth) / 2.5f).coerceAtLeast(8f)
+                val boost = 1f + (held / 45f).coerceAtMost(2f)
+                listState.scrollBy(kotlin.math.sign(depth) * base * boost * ticks)
                 retarget()
+            } else {
+                held = 0f
             }
         }
     }
@@ -400,6 +417,17 @@ private fun QueueRow(
             .graphicsLayer { alpha = if (dimmed) 0.4f else 1f }
             .fillMaxWidth()
             .height(RowHeight)
+            .then(
+                if (isCurrent) {
+                    // The playing song sits in a soft rounded card.
+                    Modifier
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
+                } else {
+                    Modifier
+                },
+            )
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(start = 4.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -437,7 +465,21 @@ private fun QueueRow(
                 )
             }
         }
-        if (isCurrent) PlayingBars(playing = playing, size = 40.dp) else ArtworkImage(artwork = entry.artwork, size = 40.dp)
+        if (isCurrent) {
+            // The cover stays visible; the dancing bars are drawn on a dimmed copy of it.
+            Box(contentAlignment = Alignment.Center) {
+                ArtworkImage(artwork = entry.artwork, size = 40.dp)
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                        .background(Color.Black.copy(alpha = 0.5f)),
+                )
+                PlayingBars(playing = playing, size = 40.dp)
+            }
+        } else {
+            ArtworkImage(artwork = entry.artwork, size = 40.dp)
+        }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -480,7 +522,7 @@ private fun PlayingBars(playing: Boolean, size: androidx.compose.ui.unit.Dp) {
     val color = MaterialTheme.colorScheme.primary
     val animate = playing && !LocalReduceMotion.current
     // The infinite transition exists ONLY while the bars dance: when paused (or with animations off) nothing wakes
-    // up every frame any more.
+    // up every frame anymore.
     val dance: List<State<Float>>? = if (animate) {
         val transition = rememberInfiniteTransition(label = "playingBars")
         listOf(

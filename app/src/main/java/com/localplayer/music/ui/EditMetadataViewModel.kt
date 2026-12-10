@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui
 
 import androidx.core.net.toUri
@@ -194,7 +201,7 @@ class EditMetadataViewModel(
         _finding.value = true
         viewModelScope.launch {
             try {
-                val job = kotlin.coroutines.coroutineContext[kotlinx.coroutines.Job]
+                val job = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
                 val active = { job?.isActive != false }
                 val context = container.appContext
                 val result = withContext(kotlinx.coroutines.Dispatchers.Default) {

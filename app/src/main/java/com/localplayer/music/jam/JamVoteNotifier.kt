@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.jam
 
 import android.Manifest
@@ -50,7 +57,7 @@ object JamVoteNotifier {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setContentText(context.getString(R.string.jam_vote_text, proposal.needed))
+            .setContentText(context.resources.getQuantityString(R.plurals.jam_vote_text, proposal.needed, proposal.needed))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)

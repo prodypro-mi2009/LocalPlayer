@@ -1,7 +1,15 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.effects
 
 import kotlin.math.log10
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 enum class ReplayGainMode(val key: String) {
     TRACK("track"), ALBUM("album");
@@ -64,6 +72,6 @@ object ReplayGainMath {
     fun plan(gainDb: Float?): GainPlan {
         if (gainDb == null || gainDb == 0f) return GainPlan(1f, 0)
         return if (gainDb < 0f) GainPlan(10.0.pow(gainDb / 20.0).toFloat().coerceIn(0f, 1f), 0)
-        else GainPlan(1f, Math.round(gainDb * 100))
+        else GainPlan(1f, (gainDb * 100).roundToInt())
     }
 }

@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.playback
 
 import org.junit.Assert.assertEquals
@@ -45,14 +52,14 @@ class StartTrackerTest {
         val t = StartTracker(); t.onAddedToEmptyQueue("a")
         // the queue was replaced: "a" is gone -> nothing to undo
         assertEquals(QueueOccurrence.UndoPlan.AlreadyGone, undo(listOf("x", "y"), 0, "a", t))
-        // another occurrence became current and started: "a" is not current any more -> plain targeted removal
+        // another occurrence became current and started: "a" is not current anymore -> plain targeted removal
         t.onPlaybackStarted("x")
         assertEquals(QueueOccurrence.UndoPlan.Remove(1), undo(listOf("x", "a"), 0, "a", t))
     }
 
     @Test fun releasingTheConnectionMakesUndoStricter() {
         val t = StartTracker(); t.onAddedToEmptyQueue("a")
-        t.clear() // connection abandoned: nothing may be assumed any more
+        t.clear() // connection abandoned: nothing may be assumed anymore
         assertFalse(t.neverStarted("a"))
         assertEquals(QueueOccurrence.UndoPlan.IsPlayingNow, undo(listOf("a"), 0, "a", t))
     }

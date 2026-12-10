@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui
 
 import androidx.annotation.StringRes
@@ -80,7 +87,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
     /** The open "next / previous song" vote of a Jam (null when none): the player buttons show its number of yes votes. */
     val jamProposal: StateFlow<com.localplayer.music.jam.JamProposal?> =
         if (com.localplayer.music.jam.JamSwitch.ENABLED) container.jam.proposal
-        else kotlinx.coroutines.flow.MutableStateFlow<com.localplayer.music.jam.JamProposal?>(null)
+        else MutableStateFlow<com.localplayer.music.jam.JamProposal?>(null)
     val queue: StateFlow<List<QueueEntry>> = player.queue
 
     private fun <T> Flow<T>.asState(): StateFlow<T?> =
@@ -219,6 +226,13 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** Plays [song] now but keeps the queue that was there: it continues after this song (Search results). */
+    fun playNowKeepQueue(song: TrackListItem) {
+        viewModelScope.launch {
+            toItems(listOf(song)).firstOrNull()?.let { player.playNowKeepQueue(it) }
+        }
+    }
+
     /**
      * Plays the WHOLE list (no window). Shuffle policy (one rule for every way of starting a queue): the queue
      * follows the Shuffle switch. Shuffle all ([shuffle] = true) starts at a random song and turns the switch ON,
@@ -248,6 +262,22 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
     }
 
 
+
+    // --- internet radio ------------------------------------------------------------------
+
+    private val streamRecents = com.localplayer.music.data.stream.StreamRecents(container.appContext)
+
+    /** The last stream links played, newest first. */
+    val recentStreams: StateFlow<List<String>> = streamRecents.items
+
+    /** Plays the link as a live stream (Search: the link row). Remembers it in the recent list. */
+    fun playStream(url: String) {
+        if (!settings.streamsEnabled.value) return
+        streamRecents.add(url)
+        player.playStream(url)
+    }
+
+    fun forgetStream(url: String) = streamRecents.remove(url)
 
     fun togglePlayPause() = player.togglePlayPause()
     fun next() = player.next()
@@ -298,7 +328,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { library.renamePlaylist(id, name) }
     }
 
-    fun setPlaylistCover(id: Long, source: android.net.Uri) {
+    fun setPlaylistCover(id: Long, source: Uri) {
         viewModelScope.launch {
             val ok = library.setPlaylistCover(id, source)
             _messages.tryEmit(UiMessage(if (ok) R.string.playlist_cover_updated else R.string.playlist_cover_failed))
@@ -370,7 +400,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     // --- playlists as .m3u -----------------------------------------------------------------------
 
-    fun exportPlaylistM3u(id: Long, target: android.net.Uri) {
+    fun exportPlaylistM3u(id: Long, target: Uri) {
         viewModelScope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
@@ -382,7 +412,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun importPlaylistM3u(source: android.net.Uri) {
+    fun importPlaylistM3u(source: Uri) {
         viewModelScope.launch {
             val result = runCatching {
                 val text = withContext(Dispatchers.IO) {
@@ -413,7 +443,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    private fun displayNameOf(uri: android.net.Uri): String {
+    private fun displayNameOf(uri: Uri): String {
         val fromProvider = runCatching {
             container.appContext.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
@@ -690,6 +720,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun setPureMode(mode: com.localplayer.music.data.personalization.PureMode) = settings.setPureMode(mode)
+
     fun setLyricsAlignment(value: com.localplayer.music.data.personalization.LyricsAlignment) = settings.setLyricsAlignment(value)
     fun setYourMixCardDismissed(value: Boolean) = settings.setYourMixCardDismissed(value)
 

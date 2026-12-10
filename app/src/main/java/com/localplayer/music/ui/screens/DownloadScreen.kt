@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.screens
 
 import androidx.core.net.toUri
@@ -116,7 +123,13 @@ fun DownloadScreen(nav: NavState, viewModel: LibraryViewModel, container: AppCon
     }
 
     Column(Modifier.fillMaxSize()) {
-        SettingsTopBar(title = stringResource(R.string.dl_title), onBack = { nav.pop() })
+        SettingsTopBar(title = stringResource(R.string.dl_title), onBack = { nav.pop() }, infoTexts = listOf(
+            stringResource(R.string.dl_signin_note),
+            stringResource(R.string.dl_legal_note),
+            stringResource(R.string.dl_format_note),
+            stringResource(R.string.dl_options_hint),
+            stringResource(R.string.dl_bulk_note),
+        ))
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         // Once the link has been read, glide down so the artist / album / year / genre fields (and Download) are in view.
         var hadItems by remember { mutableStateOf(state.items.isNotEmpty()) }
@@ -188,11 +201,6 @@ fun DownloadScreen(nav: NavState, viewModel: LibraryViewModel, container: AppCon
                                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
-                                Text(
-                                    stringResource(R.string.dl_format_note),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
                             }
                         }
                     }
@@ -209,13 +217,7 @@ fun DownloadScreen(nav: NavState, viewModel: LibraryViewModel, container: AppCon
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(start = 4.dp),
                         )
-                        Text(
-                            stringResource(R.string.dl_options_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 4.dp),
-                        )
-                        SettingsGroup(title = stringResource(R.string.dl_bulk_title), note = stringResource(R.string.dl_bulk_note)) {
+                        SettingsGroup(title = stringResource(R.string.dl_bulk_title)) {
                             item { SettingsCustomRow { FilledField(allArtist, { allArtist = it }, stringResource(R.string.dl_song_artist), enabled = !busy) } }
                             item { SettingsCustomRow { FilledField(allAlbum, { allAlbum = it }, stringResource(R.string.dl_album), enabled = !busy) } }
                             item {
@@ -290,7 +292,18 @@ fun DownloadScreen(nav: NavState, viewModel: LibraryViewModel, container: AppCon
                             ) { Text(pluralStringResource(R.plurals.dl_add_existing, existing.size, existing.size), maxLines = 1) }
                         }
                         if (done > 0 || failed > 0) {
-                            Text(stringResource(R.string.dl_summary, done, failed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (failed > 0) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = if (failed > 0) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    stringResource(R.string.dl_summary, done, failed),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -356,20 +369,18 @@ fun DownloadScreen(nav: NavState, viewModel: LibraryViewModel, container: AppCon
                                     title = stringResource(R.string.dl_update_playlist),
                                     checked = state.updatePlaylist,
                                     onChange = manager::setUpdatePlaylist,
-                                    note = stringResource(R.string.dl_update_playlist_note),
                                     enabled = !busy,
+                                    info = stringResource(R.string.dl_update_playlist_info),
                                 )
                             }
-                            if (state.updatePlaylist) {
-                                item {
-                                    SettingsSwitchRow(
-                                        title = stringResource(R.string.dl_check_library),
-                                        checked = state.checkLibrary,
-                                        onChange = manager::setCheckLibrary,
-                                        note = stringResource(R.string.dl_check_library_note),
-                                        enabled = !busy,
-                                    )
-                                }
+                            item {
+                                SettingsSwitchRow(
+                                    title = stringResource(R.string.dl_check_library),
+                                    checked = state.checkLibrary,
+                                    onChange = manager::setCheckLibrary,
+                                    enabled = !busy,
+                                    info = stringResource(R.string.dl_check_library_info),
+                                )
                             }
                             item {
                                 SettingsSwitchRow(
@@ -447,14 +458,14 @@ fun DownloadScreen(nav: NavState, viewModel: LibraryViewModel, container: AppCon
                             }
                         }
                     }
-                    SettingsGroup(title = stringResource(R.string.dl_signin_title), note = stringResource(R.string.dl_signin_note)) {
+                    SettingsGroup(title = stringResource(R.string.dl_signin_title)) {
                         item {
                             SettingsSwitchRow(
                                 title = stringResource(R.string.dl_signin_nightly),
                                 checked = state.ytNightly,
                                 onChange = manager::setYtNightly,
-                                note = stringResource(R.string.dl_signin_nightly_note),
                                 enabled = !busy,
+                                info = stringResource(R.string.dl_signin_nightly_note),
                             )
                         }
                         val wantsNightly = state.ytNightly
@@ -484,8 +495,8 @@ fun DownloadScreen(nav: NavState, viewModel: LibraryViewModel, container: AppCon
                                 title = stringResource(R.string.dl_signin_clients),
                                 checked = state.ytFallback,
                                 onChange = manager::setYtFallback,
-                                note = stringResource(R.string.dl_signin_clients_note),
                                 enabled = !busy,
+                                info = stringResource(R.string.dl_signin_clients_note),
                             )
                         }
                         item {
@@ -493,8 +504,8 @@ fun DownloadScreen(nav: NavState, viewModel: LibraryViewModel, container: AppCon
                                 title = stringResource(R.string.dl_signin_cookies),
                                 checked = state.ytCookies,
                                 onChange = manager::setYtCookies,
-                                note = stringResource(R.string.dl_signin_cookies_note),
                                 enabled = !busy,
+                                info = stringResource(R.string.dl_signin_cookies_note),
                             )
                         }
                         if (state.ytCookies) {
@@ -518,7 +529,6 @@ fun DownloadScreen(nav: NavState, viewModel: LibraryViewModel, container: AppCon
                             }
                         }
                     }
-                    SettingsNote(stringResource(R.string.dl_legal_note))
                 }
             }
         }

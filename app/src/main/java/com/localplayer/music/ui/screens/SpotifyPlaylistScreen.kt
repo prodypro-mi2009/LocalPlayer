@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.screens
 
 import android.content.ClipData
@@ -160,7 +167,10 @@ fun SpotifyPlaylistScreen(nav: NavState, viewModel: LibraryViewModel) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        SettingsTopBar(title = stringResource(R.string.spotify_title), onBack = { nav.pop() })
+        SettingsTopBar(
+            title = stringResource(R.string.spotify_title), onBack = { nav.pop() },
+            infoTexts = listOf(stringResource(R.string.spotify_how_to), stringResource(R.string.spotify_own_only_note)),
+        )
         val listState = rememberLazyListState()
         LazyColumn(
             Modifier.fillMaxSize().topFade(listState),
@@ -169,7 +179,7 @@ fun SpotifyPlaylistScreen(nav: NavState, viewModel: LibraryViewModel) {
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             item(key = "link") {
-                SettingsGroup(title = stringResource(R.string.spotify_link_group), note = stringResource(R.string.spotify_how_to)) {
+                SettingsGroup(title = stringResource(R.string.spotify_link_group)) {
                     item {
                         SettingsCustomRow {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -194,11 +204,6 @@ fun SpotifyPlaylistScreen(nav: NavState, viewModel: LibraryViewModel) {
                                     enabled = state != SpotifyState.Loading && link.isNotBlank() && library != null,
                                     modifier = Modifier.fillMaxWidth().height(52.dp),
                                 ) { Text(stringResource(R.string.spotify_read)) }
-                                Text(
-                                    stringResource(R.string.spotify_own_only_note),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
                                 when (val current = state) {
                                     SpotifyState.Loading -> Row(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -232,7 +237,7 @@ fun SpotifyPlaylistScreen(nav: NavState, viewModel: LibraryViewModel) {
                             SettingsCustomRow {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Text(
-                                        stringResource(R.string.spotify_summary, found.size, done.matches.size),
+                                        pluralStringResource(R.plurals.spotify_summary, found.size, found.size, done.matches.size),
                                         style = MaterialTheme.typography.titleMedium,
                                     )
                                     FilledField(

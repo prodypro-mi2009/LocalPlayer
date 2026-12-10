@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.playback.session
 
 import java.io.ByteArrayInputStream
@@ -34,7 +41,7 @@ object SessionCodec {
         if (input.readInt() != QUEUE_MAGIC || input.readInt() != FORMAT) return@open null
         val generation = input.readLong()
         val count = input.readInt()
-        if (count < 0 || count > 5_000_000) return@open null
+        if (count !in 0..5_000_000) return@open null
         val entries = ArrayList<SavedEntry>(minOf(count, 100_000))
         repeat(count) {
             entries += SavedEntry(input.readUTF(), input.readUTF(), input.readBoolean(), input.readInt())

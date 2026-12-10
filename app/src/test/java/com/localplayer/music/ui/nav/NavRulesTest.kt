@@ -1,7 +1,15 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.nav
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NavRulesTest {
@@ -55,7 +63,7 @@ class NavRulesTest {
         var stack = home
         stack = NavRules.push(stack, Screen.Album("k", "T"))
         stack = NavRules.push(stack, Screen.Artist("a", "A"))
-        stack = NavRules.push(stack, Screen.Album("k", "T")) // not on top any more: allowed, like any real navigation
+        stack = NavRules.push(stack, Screen.Album("k", "T")) // not on top anymore: allowed, like any real navigation
         assertEquals(4, stack.size)
     }
 
@@ -137,42 +145,42 @@ class NavRulesTest {
 }
 
 class AppearanceRoutesTest {
-    @org.junit.Test fun colorsAndFontsAreSingletonsAndSurviveEncoding() {
+    @Test fun colorsAndFontsAreSingletonsAndSurviveEncoding() {
         for (screen in listOf(Screen.Colors, Screen.Fonts)) {
-            org.junit.Assert.assertTrue(NavRules.isSingleton(screen))
-            org.junit.Assert.assertEquals(screen, decodeScreen(screen.encode()))
+            assertTrue(NavRules.isSingleton(screen))
+            assertEquals(screen, decodeScreen(screen.encode()))
         }
     }
 }
 
 class SettingsRoutesTest {
-    @org.junit.Test fun everySettingsSubScreenIsASingletonAndSurvivesEncoding() {
+    @Test fun everySettingsSubScreenIsASingletonAndSurvivesEncoding() {
         val all = listOf(
             Screen.SettingsAppearance, Screen.SettingsLanguage, Screen.SettingsLibrary,
             Screen.SettingsLyrics, Screen.SettingsYourMix, Screen.SettingsAbout,
         )
         for (screen in all) {
-            org.junit.Assert.assertTrue(NavRules.isSingleton(screen))
-            org.junit.Assert.assertEquals(screen, decodeScreen(screen.encode()))
+            assertTrue(NavRules.isSingleton(screen))
+            assertEquals(screen, decodeScreen(screen.encode()))
         }
-        org.junit.Assert.assertEquals(all.size, all.map { it.encode() }.toSet().size)
+        assertEquals(all.size, all.map { it.encode() }.toSet().size)
     }
 
-    @org.junit.Test fun appearanceToColorsIsOneBackPressPerLevel() {
+    @Test fun appearanceToColorsIsOneBackPressPerLevel() {
         val home = listOf<Screen>(Screen.Home)
         var stack = NavRules.push(NavRules.push(NavRules.push(home, Screen.Settings), Screen.SettingsAppearance), Screen.Colors)
         stack = NavRules.push(stack, Screen.Colors)                       // double tap: ignored
-        org.junit.Assert.assertEquals(listOf(Screen.Home, Screen.Settings, Screen.SettingsAppearance, Screen.Colors), stack)
+        assertEquals(listOf(Screen.Home, Screen.Settings, Screen.SettingsAppearance, Screen.Colors), stack)
         stack = NavRules.pop(stack)!!
-        org.junit.Assert.assertEquals(Screen.SettingsAppearance, stack.last())
+        assertEquals(Screen.SettingsAppearance, stack.last())
         stack = NavRules.pop(stack)!!
-        org.junit.Assert.assertEquals(Screen.Settings, stack.last())
+        assertEquals(Screen.Settings, stack.last())
     }
 
-    @org.junit.Test fun statsAndMixScreensAreSingletonsAndSurviveEncoding() {
+    @Test fun statsAndMixScreensAreSingletonsAndSurviveEncoding() {
         for (screen in listOf(Screen.YourMix, Screen.TimeUsage, Screen.Top20)) {
-            org.junit.Assert.assertTrue(NavRules.isSingleton(screen))
-            org.junit.Assert.assertEquals(screen, decodeScreen(screen.encode()))
+            assertTrue(NavRules.isSingleton(screen))
+            assertEquals(screen, decodeScreen(screen.encode()))
         }
     }
 }

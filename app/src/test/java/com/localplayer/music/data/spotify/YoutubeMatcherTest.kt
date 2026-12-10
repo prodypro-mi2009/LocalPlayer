@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.spotify
 
 import org.junit.Assert.assertEquals
@@ -32,7 +39,7 @@ class YoutubeMatcherTest {
     @Test fun remasteredAndOfficialWordsAreNotVersions() {
         val remastered = SpotifyTrack("Creep - Remastered 2009", "Radiohead", 238_000L)
         assertTrue(YoutubeMatcher.isSame(remastered, hit("Radiohead - Creep (Official Video)")))
-        assertEquals(emptySet<String>(), YoutubeMatcher.versions("Creep - Remastered 2009"))
+        assertEquals(YoutubeMatcher.versions("Creep - Remastered 2009"), emptySet<String>())
     }
 
     @Test fun lengthMustMatchWhenKnown() {

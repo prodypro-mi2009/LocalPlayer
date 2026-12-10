@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.db
 
 import androidx.room.Dao
@@ -59,6 +66,7 @@ data class TrackSyncInfo(
     val isAvailable: Boolean,
     val indexVersion: Int,
     val folderKey: String?,
+    val artist: String?,
 )
 
 data class FolderFile(val folderKey: String, val displayName: String)
@@ -257,7 +265,7 @@ interface TrackDao {
     fun observeStamp(): Flow<Long>
 
     // --- scanner ---
-    @Query("SELECT id, uri, mediaType, lastModified, sizeBytes, isAvailable, indexVersion, folderKey FROM tracks")
+    @Query("SELECT id, uri, mediaType, lastModified, sizeBytes, isAvailable, indexVersion, folderKey, artist FROM tracks")
     suspend fun getSyncInfo(): List<TrackSyncInfo>
 
     @Query("SELECT DISTINCT albumArtist FROM tracks WHERE albumArtist IS NOT NULL")
@@ -375,7 +383,7 @@ interface PlaylistDao {
     @Query("SELECT trackUri FROM playlist_tracks WHERE playlistId = :playlistId ORDER BY position")
     suspend fun orderedUris(playlistId: Long): List<String>
 
-    /** The songs of a playlist in order, with the file name (for an .m3u export). Songs that are not in the library any more are left out. */
+    /** The songs of a playlist in order, with the file name (for an .m3u export). Songs that are not in the library anymore are left out. */
     @Query(
         "SELECT t.id AS id, t.uri AS uri, t.title AS title, COALESCE(t.primaryArtist, t.artist) AS artist, t.album AS album, " +
             "t.durationMs AS durationMs, t.sizeBytes AS sizeBytes, t.displayName AS name, t.lastModified AS lastModified " +

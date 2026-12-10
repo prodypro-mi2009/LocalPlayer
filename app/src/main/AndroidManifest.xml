@@ -16,11 +16,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:ignore="ForegroundServicesPolicy" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Only to show the one-off thank-you notification once after the phone starts (data/message/BootReceiver). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Keeps the CPU awake while a local file is playing with the screen off. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
 
-    <!-- Internet is used ONLY for things the user starts or allows: LRCLIB lyrics search (button press), the
+    <!-- Internet is used ONLY for things the user starts or allows: internet radio streams from a link the user types
+         in the search field (plain http is allowed for them: many stations offer nothing else), LRCLIB lyrics search (button press), the
          update check / APK download from the project's GitHub Releases, and the YouTube downloads the user starts
          (the yt-dlp engine, its Python/FFmpeg libraries and its updates, which are downloaded from GitHub and run
          on the device, are part of that). The library, statistics and everything else stay local; there is no
@@ -37,9 +40,12 @@
     -->
 
     <!-- Lets the user open the downloaded release APK in Android's own installer (which asks for confirmation). -->
-    <!-- tools:ignore: Play policy only; the app is distributed through GitHub Releases and the install is always started
+    <!-- tools:ignore: Play policy only; the app is distributed through GitHub Releases and the installation is always started
          by the user and confirmed in Android's own installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:ignore="RequestInstallPackagesPolicy" />
+
+    <!-- Lets the "return to stable" guide open Android's own "uninstall this app?" dialog (the user confirms there). -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <application
         android:name=".LocalPlayerApp"
@@ -52,7 +58,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="false"
+        android:usesCleartextTraffic="true"
         android:theme="@style/Theme.LocalPlayer">
 
         <activity
@@ -83,15 +89,38 @@
             android:foregroundServiceType="mediaPlayback"
             android:stopWithTask="false">
             <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="androidx.media3.session.MediaSessionService" />
+                <!-- Android's System UI reaches the "recent" item of a media app through this legacy browser
+                     interface: without it the resume card (cover, title, Play) cannot stay after the app is closed. -->
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+
+        <!-- Playback resumption: always enabled. Media3 only tells System UI that this app can resume when this receiver
+             exists, which is what keeps the dimmed resume card in the quick settings after the app was closed; a media
+             button (Bluetooth, headset) restarts the player service the same way (PlaybackService.onPlaybackResumption). -->
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
 
         <!-- Runs the user-started YouTube downloads (see Settings > Download from YouTube). -->
         <service
             android:name=".data.download.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- One-off thank-you notification after the phone has started; does nothing once the message was seen. -->
+        <receiver android:name=".data.message.BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- The Yes / No buttons of the "X asks for the next song" notification of a Jam. -->
         <!-- JAM DISABLED (see jam/JamSwitch.kt):

@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.backup
 
 import android.content.Context
@@ -12,6 +19,11 @@ import com.localplayer.music.data.effects.EqModel
 import com.localplayer.music.data.effects.EqPreset
 import com.localplayer.music.data.effects.ReplayGainMode
 import com.localplayer.music.data.mix.MixSettings
+import com.localplayer.music.data.personalization.ActionRowSide
+import com.localplayer.music.data.personalization.NpCoverShape
+import com.localplayer.music.data.personalization.SimplePillLayout
+import com.localplayer.music.data.personalization.ActionRowStyle
+import com.localplayer.music.data.personalization.BackButtonSide
 import com.localplayer.music.data.personalization.ControlColors
 import com.localplayer.music.data.personalization.FontChoice
 import com.localplayer.music.data.personalization.FontChoices
@@ -61,13 +73,49 @@ class SettingsBackupManager(
         put("themeMode", settings.themeMode.value.name)
         put("dynamicColor", settings.dynamicColor.value)
         put("artworkColors", settings.artworkColors.value)
+        put("artworkBlur", settings.artworkBlur.value)
+        put("blurEverywhere", settings.blurEverywhere.value)
+        put("appCoverTheme", settings.appCoverTheme.value)
+        put("playlistCustomOrder", settings.playlistCustomOrder.value)
+        put("blurStrength", settings.blurStrength.value.toFloat())
         put("backgroundDim", settings.backgroundDim.value)
+        put("playerButtonBg", settings.playerButtonBg.value)
+        put("simpleButtons", settings.simpleButtons.value)
+        put("progressColor", settings.progressColor.value?.let { com.localplayer.music.data.personalization.ColorMath.toHex(it) } ?: "")
+        put("progressArtMix", settings.progressArtMix.value)
+        put("simplePlayColor", settings.simplePlayColor.value?.let { com.localplayer.music.data.personalization.ColorMath.toHex(it) } ?: "")
+        put("simplePlayArtMix", settings.simplePlayArtMix.value)
+        put("miniCoverButtons", settings.miniCoverButtons.value)
+        put("simplePillLayout", settings.simplePillLayout.value.key)
+        put("npCoverShape", settings.npCoverShape.value.key)
+        put("pillStyle", settings.pillStyle.value.key)
+        put("npCoverCorner", settings.npCoverCorner.value.toFloat())
+        put("npHideCast", settings.npHideCast.value)
+        put("npHideCollapse", settings.npHideCollapse.value)
+        put("npSubtleHeart", settings.npSubtleHeart.value)
         put("pureMode", settings.pureMode.value.key)
+        put("lightSoftness", settings.lightSoftness.value.key)
         put("language", settings.language.value.tag)
         put("tabOrder", settings.tabOrder.value.orEmpty())
+        put("hiddenTabs", settings.hiddenTabs.value)
         put("controlColors", settings.controlColors.value.serialize().orEmpty())
         put("fontChoices", settings.fontChoices.value.serialize().orEmpty())
         put("lyricsAlignment", settings.lyricsAlignment.value.key)
+        put("backButtonSide", settings.backButtonSide.value.key)
+        put("actionRowStyle", settings.actionRowStyle.value.key)
+        put("actionRowSide", settings.actionRowSide.value.key)
+        put("swipeActionsEnabled", settings.swipeActionsEnabled.value)
+        put("queueButtonEnabled", settings.queueButtonEnabled.value)
+        put("queueButtonPlayNext", settings.queueButtonPlayNext.value)
+        for ((tab, default) in SettingsSchema.gridTabs) put("gridMode_$tab", settings.gridMode(tab, default))
+        put("hideFileInfoChip", settings.hideFileInfoChip.value)
+        put("lyricsInPlayer", settings.lyricsInPlayer.value)
+        put("lyricsFill", settings.lyricsFill.value)
+        put("restoreQueue", settings.restoreQueue.value)
+        put("streamsEnabled", settings.streamsEnabled.value)
+        put("keepPlayerAfterClose", settings.keepPlayerAfterClose.value)
+        put("fadeBetweenSongs", settings.fadeBetweenSongs.value)
+        put("fadeSeconds", settings.fadeSeconds.value.toFloat())
         put("yourMixCardDismissed", settings.yourMixCardDismissed.value)
         put("mixSettings", settings.mixSettings.value.serialize())
         put("autoUpdateCheck", settings.autoUpdateCheck.value)
@@ -87,13 +135,48 @@ class SettingsBackupManager(
             "themeMode" -> settings.setThemeMode(ThemeMode.valueOf(value as String))
             "dynamicColor" -> settings.setDynamicColor(value as Boolean)
             "artworkColors" -> settings.setArtworkColors(value as Boolean)
+            "artworkBlur" -> settings.setArtworkBlur(value as Boolean)
+            "blurEverywhere" -> settings.setBlurEverywhere(value as Boolean)
+            "appCoverTheme" -> settings.setAppCoverTheme(value as Boolean)
+            "playlistCustomOrder" -> settings.setPlaylistCustomOrder(value as Boolean)
+            "blurStrength" -> settings.setBlurStrength((value as Float).toInt())
             "backgroundDim" -> settings.setBackgroundDim(value as Float)
+            "playerButtonBg" -> settings.setPlayerButtonBg(value as Float)
+            "simpleButtons" -> settings.setSimpleButtons(value as Boolean)
+            "progressColor" -> settings.setProgressColor(com.localplayer.music.data.personalization.ColorMath.parseHex(value as String))
+            "progressArtMix" -> settings.setProgressArtMix(value as Boolean)
+            "simplePlayColor" -> settings.setSimplePlayColor(com.localplayer.music.data.personalization.ColorMath.parseHex(value as String))
+            "simplePlayArtMix" -> settings.setSimplePlayArtMix(value as Boolean)
+            "miniCoverButtons" -> settings.setMiniCoverButtons(value as Boolean)
+            "simplePillLayout" -> settings.setSimplePillLayout(SimplePillLayout.fromKey(value as String))
+            "pillStyle" -> settings.setPillStyle(com.localplayer.music.data.personalization.PillStyle.fromKey(value as String))
+            "npCoverShape" -> settings.setNpCoverShape(NpCoverShape.fromKey(value as String))
+            "npCoverCorner" -> settings.setNpCoverCorner((value as Float).toInt())
+            "npHideCast" -> settings.setNpHideCast(value as Boolean)
+            "npHideCollapse" -> settings.setNpHideCollapse(value as Boolean)
+            "npSubtleHeart" -> settings.setNpSubtleHeart(value as Boolean)
             "pureMode" -> settings.setPureMode(PureMode.fromKey(value as String))
+            "lightSoftness" -> settings.setLightSoftness(com.localplayer.music.data.personalization.LightSoftness.fromKey(value as String))
             "language" -> settings.setLanguage(AppLanguage.fromTag(value as String))
             "tabOrder" -> settings.setTabOrder((value as String).ifEmpty { null })
+            "hiddenTabs" -> settings.setHiddenTabs(value as String)
             "controlColors" -> settings.setControlColors(ControlColors.parse(value as String))
             "fontChoices" -> settings.setFontChoices(FontChoices.parse(value as String))
             "lyricsAlignment" -> settings.setLyricsAlignment(LyricsAlignment.fromKey(value as String))
+            "backButtonSide" -> settings.setBackButtonSide(BackButtonSide.fromKey(value as String))
+            "actionRowStyle" -> settings.setActionRowStyle(ActionRowStyle.fromKey(value as String))
+            "actionRowSide" -> settings.setActionRowSide(ActionRowSide.fromKey(value as String))
+            "swipeActionsEnabled" -> settings.setSwipeActionsEnabled(value as Boolean)
+            "queueButtonEnabled" -> settings.setQueueButtonEnabled(value as Boolean)
+            "queueButtonPlayNext" -> settings.setQueueButtonPlayNext(value as Boolean)
+            "hideFileInfoChip" -> settings.setHideFileInfoChip(value as Boolean)
+            "lyricsInPlayer" -> settings.setLyricsInPlayer(value as Boolean)
+            "lyricsFill" -> settings.setLyricsFill(value as Boolean)
+            "restoreQueue" -> settings.setRestoreQueue(value as Boolean)
+            "streamsEnabled" -> settings.setStreamsEnabled(value as Boolean)
+            "keepPlayerAfterClose" -> settings.setKeepPlayerAfterClose(value as Boolean)
+            "fadeBetweenSongs" -> settings.setFadeBetweenSongs(value as Boolean)
+            "fadeSeconds" -> settings.setFadeSeconds((value as Float).toInt())
             "yourMixCardDismissed" -> settings.setYourMixCardDismissed(value as Boolean)
             "mixSettings" -> settings.setMixSettings(MixSettings.parse(value as String))
             "autoUpdateCheck" -> settings.setAutoUpdateCheck(value as Boolean)
@@ -105,7 +188,11 @@ class SettingsBackupManager(
             "equalizerEnabled" -> settings.setEqualizerEnabled(value as Boolean)
             "eqPreset" -> settings.setEqPreset(EqPreset.fromKey(value as String))
             "eqCustom" -> settings.setEqCustom(EqModel.parseCustom(value as String) ?: error("Invalid custom equalizer values"))
-            else -> error("Unknown setting $key")
+            else -> {
+                val tab = key.removePrefix("gridMode_")
+                if (key.startsWith("gridMode_") && SettingsSchema.gridTabs.any { it.first == tab }) settings.setGridMode(tab, value as Boolean)
+                else error("Unknown setting $key")
+            }
         }
     }
 
@@ -131,7 +218,7 @@ class SettingsBackupManager(
                     val assets = listOfNotNull(
                         bg?.let { f -> BackupArchive.Asset(BackupFormat.BACKGROUND_PATH) { f.inputStream() } },
                         ft?.let { f -> BackupArchive.Asset(BackupFormat.FONT_PATH) { f.inputStream() } },
-                    ) + (if (libraryJson != null) lib.covers.orEmpty().map { (name, f) -> BackupArchive.Asset(BackupFormat.coverPath(name)) { f.inputStream() } } else emptyList())
+                    ) + (if (libraryJson != null) lib.covers.map { (name, f) -> BackupArchive.Asset(BackupFormat.coverPath(name)) { f.inputStream() } } else emptyList())
                     BackupArchive.write(it, json, AppInfo.versionName(context), System.currentTimeMillis(), assets, libraryJson)
                 } else {
                     it.write(json.toByteArray(Charsets.UTF_8))
@@ -206,7 +293,7 @@ class SettingsBackupManager(
     suspend fun apply(prepared: PreparedImport, restoreActivation: Boolean, applySettings: Boolean = true): ApplyResult = withContext(Dispatchers.IO) {
         if (!applySettings) {
             prepared.tempDir?.let { BackupArchive.cleanup(it) }
-            return@withContext ApplyResult.Success(0, false, false)
+            return@withContext ApplyResult.Success(changed = 0, background = false, font = false)
         }
         val before = snapshot()
         val oldBg = background.fileForBackup()?.let { f -> File(context.cacheDir, "undo-bg").also { f.copyTo(it, overwrite = true) } }

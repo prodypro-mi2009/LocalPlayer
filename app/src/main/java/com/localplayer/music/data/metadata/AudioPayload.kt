@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.metadata
 
 import com.localplayer.music.util.toLowerHex
@@ -171,7 +178,7 @@ object AudioPayload {
         return Atom(type, pos, headerSize, size)
     }
 
-    /** A box inside an in-memory buffer: [start] is the offset of its header, [end] the end of the box. */
+    /** A box inside an in-memory buffer: `start` is the offset of its header, [end] the end of the box. */
     private class Box(val type: String, val bodyStart: Int, val end: Int)
 
     private fun children(buf: ByteArray, from: Int, to: Int, type: String? = null): List<Box> {

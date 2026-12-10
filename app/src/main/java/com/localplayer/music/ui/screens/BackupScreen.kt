@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.screens
 
 import com.localplayer.music.ui.components.SettingsCustomRow
@@ -51,6 +58,7 @@ private fun groupLabel(group: String): Int = when (group) {
     "updates" -> R.string.backup_group_updates
     "widgets" -> R.string.backup_group_widgets
     "replayGain" -> R.string.backup_group_replaygain
+    "playback" -> R.string.backup_group_playback
     else -> R.string.backup_group_equalizer
 }
 
@@ -75,23 +83,28 @@ fun BackupSettingsScreen(nav: NavState, container: AppContainer) {
     val restoredCopy by vm.restoredCopy.collectAsStateWithLifecycle()
     fun whenText(ms: Long) = if (ms <= 0L) null else SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(ms))
 
-    SettingsScaffold(title = stringResource(R.string.settings_backup), onBack = { nav.pop() }) {
-        SettingsNote(stringResource(R.string.backup_scope))
+    SettingsScaffold(
+        title = stringResource(R.string.settings_backup),
+        onBack = { nav.pop() },
+        infoTexts = listOf(
+            stringResource(R.string.backup_scope),
+            stringResource(R.string.backup_export_json_note),
+            stringResource(R.string.backup_export_complete_note),
+            stringResource(R.string.backup_import_note),
+        ),
+    ) {
         SettingsGroup(title = stringResource(R.string.backup_export)) { item { SettingsCustomRow { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = { exportJson.launch("LocalPlayer-settings-$stamp.json") }, enabled = ui !is BackupUi.Working && ui !is BackupUi.Preview) {
                 Text(stringResource(R.string.backup_export_json))
             }
-            Text(stringResource(R.string.backup_export_json_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Button(onClick = { exportFull.launch("LocalPlayer-$stamp.lpbackup") }, enabled = ui !is BackupUi.Working && ui !is BackupUi.Preview) {
                 Text(stringResource(R.string.backup_export_complete))
             }
-            Text(stringResource(R.string.backup_export_complete_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } } } }
         SettingsGroup(title = stringResource(R.string.backup_import)) { item { SettingsCustomRow { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClick = { import.launch(arrayOf("*/*")) }, enabled = ui !is BackupUi.Working && ui !is BackupUi.Preview) {
                 Text(stringResource(R.string.backup_import_choose))
             }
-            Text(stringResource(R.string.backup_import_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } } } }
         if (ui !is BackupUi.Idle) SettingsGroup { item { SettingsCustomRow { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             when (val s = ui) {
@@ -182,7 +195,7 @@ fun BackupSettingsScreen(nav: NavState, container: AppContainer) {
 
         SettingsGroup(title = stringResource(R.string.backup_auto_title)) {
             item {
-                SettingsSwitchRow(stringResource(R.string.backup_auto_switch), autoOn, vm::setAutoBackupEnabled, note = stringResource(R.string.backup_auto_note))
+                SettingsSwitchRow(stringResource(R.string.backup_auto_switch), autoOn, vm::setAutoBackupEnabled, info = stringResource(R.string.backup_auto_note))
             }
             if (autoOn) item { SettingsCustomRow { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -204,7 +217,7 @@ fun BackupSettingsScreen(nav: NavState, container: AppContainer) {
 
         SettingsGroup {
             item {
-                SettingsSwitchRow(stringResource(R.string.backup_android_switch), androidCopy, vm::setAndroidCopy, note = stringResource(R.string.backup_android_note))
+                SettingsSwitchRow(stringResource(R.string.backup_android_switch), androidCopy, vm::setAndroidCopy, info = stringResource(R.string.backup_android_note))
             }
             if (androidCopy) item {
                 SettingsCustomRow {

@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.playback
 
 import android.graphics.Bitmap
@@ -51,6 +58,20 @@ class ArtworkBitmapLoader(
             }
         }
         return future
+    }
+
+    /** The cover behind a `trackart://` uri as JPEG bytes, or null when there is none (used for the resume card). */
+    suspend fun loadJpegBytes(uri: Uri): ByteArray? {
+        val trackId = uri.host?.toLongOrNull()
+        val source = uri.getQueryParameter("src")
+        val modified = uri.getQueryParameter("v")?.toLongOrNull() ?: 0L
+        if (uri.scheme != MediaItemFactory.ARTWORK_SCHEME || trackId == null || source == null) return null
+        val bitmap = artwork.load(trackId, source, modified, NOTIFICATION_ARTWORK_PX) ?: return null
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            java.io.ByteArrayOutputStream().use { out ->
+                if (bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)) out.toByteArray() else null
+            }
+        }
     }
 
     private companion object {

@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.components
 
 import com.localplayer.music.ui.theme.onColorFor
@@ -41,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.localplayer.music.ui.welcome.tourTarget
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -48,6 +56,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
@@ -99,6 +108,10 @@ internal val FloatingEdgeHighlight: Brush = Brush.verticalGradient(
     0.55f to Color.White.copy(alpha = 0f),
 )
 
+/** A floating piece: the translucent fill with the bright top edge. */
+internal fun Modifier.floatingSurface(shape: Shape, color: Color): Modifier =
+    this.clip(shape).background(color).border(1.dp, FloatingEdgeHighlight, shape)
+
 /** Position and size of one tab inside the scrolling tab row (before any press scale is applied). */
 internal data class TabBounds(val x: Float, val y: Float, val width: Float, val height: Float)
 
@@ -132,9 +145,7 @@ fun LibraryBottomNav(
             modifier = Modifier
                 .size(52.dp)
                 .pressScale(searchSource)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = BAR_SURFACE_ALPHA))
-                .border(1.dp, FloatingEdgeHighlight, CircleShape)
+                .floatingSurface(CircleShape, MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = BAR_SURFACE_ALPHA))
                 .clickable(
                     interactionSource = searchSource,
                     indication = LocalIndication.current,
@@ -195,9 +206,7 @@ fun LibraryBottomNav(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 52.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = BAR_SURFACE_ALPHA))
-                .border(1.dp, FloatingEdgeHighlight, CircleShape)
+                .floatingSurface(CircleShape, MaterialTheme.colorScheme.surfaceContainer.copy(alpha = BAR_SURFACE_ALPHA))
                 .onSizeChanged { viewportPx = it.width }
                 .horizontalScroll(scroll)
                 .padding(4.dp)
@@ -234,10 +243,9 @@ fun LibraryBottomNav(
         Box(
             modifier = Modifier
                 .size(52.dp)
+                .tourTarget("settings")
                 .pressScale(settingsSource)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = BAR_SURFACE_ALPHA))
-                .border(1.dp, FloatingEdgeHighlight, CircleShape)
+                .floatingSurface(CircleShape, MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = BAR_SURFACE_ALPHA))
                 .clickable(
                     interactionSource = settingsSource,
                     indication = LocalIndication.current,
@@ -377,9 +385,7 @@ fun FloatingBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier
             .size(52.dp)
             .pressScale(source)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = BAR_SURFACE_ALPHA))
-            .border(1.dp, FloatingEdgeHighlight, CircleShape)
+            .floatingSurface(CircleShape, MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = BAR_SURFACE_ALPHA))
             .clickable(
                 interactionSource = source,
                 indication = LocalIndication.current,
@@ -421,7 +427,7 @@ fun SettingsButton(onClick: () -> Unit, showDot: Boolean = false) {
                         .align(Alignment.TopEnd)
                         .offset(x = 2.dp, y = (-2).dp)
                         .size(9.dp)
-                        .background(androidx.compose.ui.graphics.Color(0xFFE53935), androidx.compose.foundation.shape.CircleShape),
+                        .background(Color(0xFFE53935), CircleShape),
                 )
             }
         }

@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.mix
 
 import org.junit.Assert.assertEquals
@@ -122,8 +129,8 @@ class MixEngineTest {
     @Test fun settingsSurviveSerializationAndGarbage() {
         val s = MixSettings(MixStrategy.FORGOTTEN, 55, 90, 20, 80, 3)
         assertEquals(s, MixSettings.parse(s.serialize()))
-        assertEquals(MixSettings(), MixSettings.parse("junk"))
-        assertEquals(MixSettings(), MixSettings.parse(null))
+        assertEquals(MixSettings.parse("junk"), MixSettings())
+        assertEquals(MixSettings.parse(null), MixSettings())
         assertEquals(100, MixSettings.parse("smart;9999;30;40;60;1").size)
         assertEquals(10, MixSettings.parse("smart;1;30;40;60;1").size)
     }

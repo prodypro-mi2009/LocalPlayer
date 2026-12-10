@@ -11,4 +11,10 @@
 
     <!-- libffmpeg.so comes from the youtubedl-android library; the newer release does not start (see build.gradle.kts). -->
     <issue id="Aligned16KB" severity="ignore" />
+
+    <!-- The launcher PNGs are kept next to the adaptive XML icons on purpose (older launchers and some widgets pick them). -->
+    <issue id="IconXmlAndPng" severity="ignore" />
+
+    <!-- These three texts carry several numbers each ("%1$d of %2$d are in your library"); one plural form per number does not fit them. -->
+    <issue id="PluralsCandidate" severity="ignore" />
 </lint>

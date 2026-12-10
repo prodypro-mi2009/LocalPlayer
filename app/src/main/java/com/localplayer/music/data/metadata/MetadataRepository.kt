@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.metadata
 
 import androidx.core.net.toUri
@@ -59,7 +66,7 @@ data class LoadedMetadata(
  */
 class MetadataRepository(
     private val context: Context,
-    private val database: AppDatabase,
+    database: AppDatabase,
     private val searchIndex: SearchIndex,
     private val onArtworkChanged: (trackId: Long) -> Unit = {},
 ) {

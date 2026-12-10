@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.components
 
 import com.localplayer.music.ui.theme.albumGenreFont
@@ -432,14 +439,14 @@ private fun Modifier.topFadeImpl(fadeHeight: androidx.compose.ui.unit.Dp = TopFa
  * of being cut by a hard line under the controls row. Strength follows the scroll offset, so a list at
  * rest is untouched.
  */
-fun Modifier.topFade(state: LazyListState, height: androidx.compose.ui.unit.Dp = TopFadeHeight): Modifier = topFadeImpl(height) { h ->
+fun Modifier.topFade(state: LazyListState, height: androidx.compose.ui.unit.Dp = TopFadeHeight): Modifier = this.topFadeImpl(height) { h ->
     if (state.firstVisibleItemIndex > 0) 1f else state.firstVisibleItemScrollOffset / h
 }
 
 /** The same fade for a column that scrolls with [androidx.compose.foundation.verticalScroll] (the settings pages). */
-fun Modifier.topFade(state: androidx.compose.foundation.ScrollState): Modifier = topFadeImpl { h -> state.value / h }
+fun Modifier.topFade(state: androidx.compose.foundation.ScrollState): Modifier = this.topFadeImpl { h -> state.value / h }
 
-fun Modifier.topFade(state: LazyGridState, height: androidx.compose.ui.unit.Dp = TopFadeHeight): Modifier = topFadeImpl(height) { h ->
+fun Modifier.topFade(state: LazyGridState, height: androidx.compose.ui.unit.Dp = TopFadeHeight): Modifier = this.topFadeImpl(height) { h ->
     if (state.firstVisibleItemIndex > 0) 1f else state.firstVisibleItemScrollOffset / h
 }
 

@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.jam
 
 import org.json.JSONArray
@@ -61,7 +68,7 @@ data class JamState(
 /** A song the host can send to a guest's player: its size, kind and a way to read it from any byte. */
 class JamAudio(val length: Long, val mime: String, val open: (offset: Long) -> java.io.InputStream?)
 
-/** Each phone's own clock (milliseconds, only ever compared with itself); the guest learns the host's with [offset]. */
+/** Each phone's own clock (milliseconds, only ever compared with itself); the guest learns the host's with `offset`. */
 object JamClock {
     fun nowMs(): Long = System.nanoTime() / 1_000_000L
 
@@ -105,8 +112,8 @@ object JamSync {
 
 /**
  * The host waits with the music until the phones have loaded the first songs. Pure, unit-tested.
- * [wanted] = the queue entries that must be loaded (the first [gateSize] ones from the current song on, only entries
- * a guest can fetch); [ready] = guests that have all of them; [all] = everyone; [enough] = more than half of the guests,
+ * `wanted` = the queue entries that must be loaded (the first `gateSize` ones from the current song on, only entries
+ * a guest can fetch); `ready` = guests that have all of them; [all] = everyone; `enough` = more than half of the guests,
  * which is when the host may press Start.
  */
 object JamGate {

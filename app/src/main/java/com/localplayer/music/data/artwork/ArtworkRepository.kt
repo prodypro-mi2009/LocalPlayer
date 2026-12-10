@@ -1,5 +1,13 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.artwork
 
+import androidx.core.graphics.scale
 import androidx.core.net.toUri
 import android.content.Context
 import android.graphics.Bitmap
@@ -8,6 +16,8 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -57,9 +67,52 @@ class ArtworkRepository(private val context: Context) {
         }
     }
 
+    /**
+     * Remembers the covers of the start screen in the app's own storage (not the cache folder, which Android may empty):
+     * the big tiles and the first rows. [items] are (trackId, lastModified). Everything saved for other songs is removed,
+     * so when the first favourite changes, the set follows it. Small files only (sizes up to 512 px).
+     */
+    suspend fun saveStartupSet(items: List<Pair<Long, Long>>) = withContext(Dispatchers.IO) {
+        if (items.isEmpty()) return@withContext
+        val dir = File(context.filesDir, STARTUP_DIR).apply { mkdirs() }
+        val prefixes = items.map { "${it.first}_${it.second}_" }
+        for (prefix in prefixes) {
+            val keys = LinkedHashSet<String>()
+            for (k in memoryCache.snapshot().keys) if (k.startsWith(prefix)) keys.add(k)
+            diskDir.listFiles()?.forEach { if (it.name.startsWith(prefix) && it.name.endsWith(".jpg")) keys.add(it.name.removeSuffix(".jpg")) }
+            for (key in keys) {
+                val bucket = key.substringAfterLast('_').toIntOrNull() ?: continue
+                if (bucket > STARTUP_MAX_BUCKET) continue
+                val target = File(dir, "$key.jpg")
+                if (target.exists()) continue
+                val source = File(diskDir, "$key.jpg")
+                try {
+                    if (source.exists()) source.copyTo(target, overwrite = true) else memoryCache[key]?.let { writeFile(target, it) }
+                } catch (e: Exception) {
+                    // Optional speed-up only.
+                }
+            }
+        }
+        dir.listFiles()?.forEach { f -> if (prefixes.none { f.name.startsWith(it) }) f.delete() }
+    }
+
+    /** Reads the saved start-screen covers into the memory cache, before the first screen is drawn (called at app start). */
+    suspend fun preloadStartup() = withContext(Dispatchers.IO) {
+        val files = File(context.filesDir, STARTUP_DIR).listFiles()?.filter { it.name.endsWith(".jpg") } ?: return@withContext
+        coroutineScope {
+            files.map { f ->
+                async(diskDispatcher) {
+                    val key = f.name.removeSuffix(".jpg")
+                    val bucket = key.substringAfterLast('_').toIntOrNull() ?: return@async
+                    if (memoryCache[key] == null) decodeFile(f, bucket)?.let { memoryCache.put(key, it) }
+                }
+            }.forEach { it.await() }
+        }
+    }
+
     /** Synchronous memory-cache lookup so list rows can avoid a placeholder flash. */
     fun peek(trackId: Long, lastModified: Long, targetPx: Int): Bitmap? =
-        memoryCache.get(cacheKey(trackId, lastModified, bucketFor(targetPx)))
+        memoryCache[cacheKey(trackId, lastModified, bucketFor(targetPx))]
 
     /**
      * Memory or disk cache only (never reads the music file): a quick, smaller picture to show while the big one loads.
@@ -68,9 +121,9 @@ class ArtworkRepository(private val context: Context) {
     suspend fun loadCached(trackId: Long, lastModified: Long, targetPx: Int): Bitmap? {
         val bucket = bucketFor(targetPx)
         val key = cacheKey(trackId, lastModified, bucket)
-        memoryCache.get(key)?.let { return it }
+        memoryCache[key]?.let { return it }
         return withContext(diskDispatcher) {
-            memoryCache.get(key)?.let { return@withContext it }
+            memoryCache[key]?.let { return@withContext it }
             val file = File(diskDir, "$key.jpg")
             val decoded = if (file.exists()) decodeFile(file, bucket) else null
             if (decoded != null) memoryCache.put(key, decoded)
@@ -81,14 +134,14 @@ class ArtworkRepository(private val context: Context) {
     suspend fun load(trackId: Long, sourceUri: String, lastModified: Long, targetPx: Int): Bitmap? {
         val bucket = bucketFor(targetPx)
         val key = cacheKey(trackId, lastModified, bucket)
-        memoryCache.get(key)?.let { return it }
+        memoryCache[key]?.let { return it }
         if (key in missing) return null
         val previous = failures[key]
         if (previous != null && !ArtworkRetryPolicy.mayRetry(previous, System.currentTimeMillis())) return null
 
         val file = File(diskDir, "$key.jpg")
         val cached = withContext(diskDispatcher) {
-            memoryCache.get(key)?.let { return@withContext it }
+            memoryCache[key]?.let { return@withContext it }
             val decoded = if (file.exists()) decodeFile(file, bucket) else null
             if (decoded != null) {
                 memoryCache.put(key, decoded)
@@ -101,7 +154,7 @@ class ArtworkRepository(private val context: Context) {
         if (cached != null) return cached
 
         return withContext(extractDispatcher) {
-            memoryCache.get(key)?.let { return@withContext it }
+            memoryCache[key]?.let { return@withContext it }
             var bitmap: Bitmap? = null
             when (val result = extract(sourceUri.toUri(), bucket)) {
                 is Extracted.Found -> {
@@ -136,6 +189,7 @@ class ArtworkRepository(private val context: Context) {
         failures.keys.removeAll { it.startsWith(prefix) }
         for (key in memoryCache.snapshot().keys) if (key.startsWith(prefix)) memoryCache.remove(key)
         diskDir.listFiles()?.forEach { if (it.name.startsWith(prefix)) it.delete() }
+        File(context.filesDir, STARTUP_DIR).listFiles()?.forEach { if (it.name.startsWith(prefix)) it.delete() }
     }
 
     /** Keeps the on-disk thumbnail cache under a size limit by deleting the oldest files. */
@@ -215,11 +269,9 @@ class ArtworkRepository(private val context: Context) {
         if (shortSide <= bucket) return decoded
 
         val scale = bucket.toFloat() / shortSide
-        val scaled = Bitmap.createScaledBitmap(
-            decoded,
+        val scaled = decoded.scale(
             (decoded.width * scale).roundToInt().coerceAtLeast(1),
             (decoded.height * scale).roundToInt().coerceAtLeast(1),
-            true,
         )
         if (scaled !== decoded) decoded.recycle()
         return scaled
@@ -228,6 +280,8 @@ class ArtworkRepository(private val context: Context) {
     private companion object {
         /** Upper bound for the in-memory miss/failure bookkeeping. */
         const val MAX_TRACKED = 4000
+        const val STARTUP_DIR = "startup_art"
+        const val STARTUP_MAX_BUCKET = 512
         const val TOUCH_AFTER_MS = 24L * 60 * 60 * 1000
     }
 }

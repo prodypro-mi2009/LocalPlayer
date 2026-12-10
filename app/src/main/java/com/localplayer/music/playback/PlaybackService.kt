@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.playback
 
 import android.app.PendingIntent
@@ -10,21 +17,27 @@ import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.Job
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ShuffleOrder
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
 import com.localplayer.music.LocalPlayerApp
 import com.localplayer.music.MainActivity
 import com.localplayer.music.R
 import com.localplayer.music.AppContainer
+import com.localplayer.music.playback.session.SavedState
 import com.localplayer.music.playback.session.SessionRestorePlan
 import com.localplayer.music.playback.session.SessionStoreCore
 import kotlinx.coroutines.CoroutineScope
@@ -38,18 +51,18 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * Owns the ExoPlayer and the MediaSession. Media3 automatically runs this service in the
+ * Owns the ExoPlayer and the MediaLibrarySession. Media3 automatically runs this service in the
  * foreground (with the media notification) only while playback is active, and exposes
  * lock-screen, Bluetooth and headset controls through the session.
  */
 @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
-class PlaybackService : MediaSessionService() {
+class PlaybackService : MediaLibraryService() {
 
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(com.localplayer.music.data.AppLanguage.wrap(base))
     }
 
-    private var mediaSession: MediaSession? = null
+    private var mediaSession: MediaLibrarySession? = null
     private var historyRecorder: HistoryRecorder? = null
     private var listeningRecorder: ListeningRecorder? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -60,13 +73,28 @@ class PlaybackService : MediaSessionService() {
     private var trackFader: TrackFader? = null
     private var favoriteJob: Job? = null
     private var appContainer: AppContainer? = null
+    private var artworkLoader: ArtworkBitmapLoader? = null
 
     override fun onCreate() {
         super.onCreate()
         val container = (application as LocalPlayerApp).container
         appContainer = container
+        // The media-button receiver must be enabled for Media3 to advertise playback resumption: that is what keeps the
+        // dimmed "resume" card in the quick settings / lock screen after the app was closed (like Spotify). It is set
+        // before the session is built, because Media3 looks the receiver up when the session is created.
+        PlaybackResumption.ensureEnabled(this)
 
+        // Internet radio: stations often redirect between http and https, and a stalled connection should give up
+        // (the error policy then pauses, Play retries) instead of waiting for ever. Local files are read exactly as before.
+        val dataSources = DefaultDataSource.Factory(
+            this,
+            DefaultHttpDataSource.Factory()
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(15_000)
+                .setReadTimeoutMs(20_000),
+        )
         val player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -136,19 +164,33 @@ class PlaybackService : MediaSessionService() {
         notificationProvider.setSmallIcon(R.drawable.ic_notification)
         setMediaNotificationProvider(OngoingMediaNotificationProvider(notificationProvider))
 
-        mediaSession = MediaSession.Builder(this, player)
+        // A MediaLibraryService (not a plain MediaSessionService): Android's System UI finds the "recent" item of a media
+        // app through the legacy browser interface, and only a library session answers it. Media3 handles that request
+        // itself (see onPlaybackResumption below); the app has no browsable library, so nothing else is overridden.
+        val bitmapLoader = ArtworkBitmapLoader(container.artwork, scope)
+        artworkLoader = bitmapLoader
+        mediaSession = MediaLibrarySession.Builder(this, player, ControllerGate())
             .setSessionActivity(sessionActivity)
-            .setCallback(ControllerGate())
-            .setBitmapLoader(ArtworkBitmapLoader(container.artwork, scope))
+            .setBitmapLoader(bitmapLoader)
             .build()
 
         // The heart button of the notification / lock screen: follows the favourite state of the current song.
         player.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
                 observeFavorite(player, container)
+                applyWakeMode(player, mediaItem)
             }
         })
         observeFavorite(player, container)
+        applyWakeMode(player, player.currentMediaItem)
+    }
+
+    /**
+     * A stream needs the network (Wi-Fi radio and CPU awake) while the screen is off; a local file needs nothing extra,
+     * exactly as before. Switched per item, so a library song never holds the Wi-Fi lock.
+     */
+    private fun applyWakeMode(player: ExoPlayer, item: androidx.media3.common.MediaItem?) {
+        player.setWakeMode(if (item != null && MediaItemFactory.isStream(item)) C.WAKE_MODE_NETWORK else C.WAKE_MODE_NONE)
     }
 
     /** Watches whether the current song is a favourite (one small Room query) and shows the matching heart button. */
@@ -179,20 +221,9 @@ class PlaybackService : MediaSessionService() {
      */
     private suspend fun restoreSession(player: ExoPlayer, container: AppContainer, store: SessionStoreCore) {
         val saved = withContext(Dispatchers.IO) { store.load() } ?: return
-        val resolved = withContext(Dispatchers.IO) {
-            val uris = saved.queue.entries.map { it.trackUri }.distinct()
-            val tracks = uris.chunked(400).flatMap { container.database.trackDao().itemsByUris(it) }.associateBy { it.uri }
-            val plan = SessionRestorePlan.plan(saved, tracks.keys) ?: return@withContext null
-            val ctx = container.localizedContext()
-            val unknownArtist = ctx.getString(R.string.unknown_artist)
-            val unknownAlbum = ctx.getString(R.string.unknown_album)
-            val items = plan.entries.map { e ->
-                MediaItemFactory.restored(tracks.getValue(e.trackUri), unknownArtist, unknownAlbum, e.occurrenceId, e.playNext, e.rank)
-            }
-            Triple(plan, items, saved.state)
-        }
+        val resolved = withContext(Dispatchers.IO) { resolveSaved(container, saved) }
         if (resolved == null) {
-            // None of the saved songs exists any more.
+            // None of the saved songs exists anymore.
             if (player.mediaItemCount == 0 && sessionKeeper?.isFrozen != true) store.invalidate()
             return
         }
@@ -207,7 +238,31 @@ class PlaybackService : MediaSessionService() {
         player.prepare()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+    /** The saved queue as ready media items (suspends on the database: call from Dispatchers.IO). Null when none of its songs exists anymore. */
+    private suspend fun resolveSaved(container: AppContainer, saved: com.localplayer.music.playback.session.SavedSession): Triple<SessionRestorePlan.Plan, List<androidx.media3.common.MediaItem>, SavedState?>? {
+        val uris = saved.queue.entries.map { it.trackUri }.distinct()
+        val tracks = uris.chunked(400).flatMap { container.database.trackDao().itemsByUris(it) }.associateBy { it.uri }
+        val plan = SessionRestorePlan.plan(saved, tracks.keys) ?: return null
+        val ctx = container.localizedContext()
+        val unknownArtist = ctx.getString(R.string.unknown_artist)
+        val unknownAlbum = ctx.getString(R.string.unknown_album)
+        val items = plan.entries.map { e ->
+            MediaItemFactory.restored(tracks.getValue(e.trackUri), unknownArtist, unknownAlbum, e.occurrenceId, e.playNext, e.rank)
+        }
+        return Triple(plan, items, saved.state)
+    }
+
+    /** The item with its cover as JPEG bytes (and without the private artwork uri), for the resume card of System UI. */
+    private suspend fun withCoverBytes(item: androidx.media3.common.MediaItem): androidx.media3.common.MediaItem {
+        val bytes = artworkLoader?.let { loader -> item.mediaMetadata.artworkUri?.let { loader.loadJpegBytes(it) } } ?: return item
+        val metadata = item.mediaMetadata.buildUpon()
+            .setArtworkUri(null)
+            .setArtworkData(bytes, androidx.media3.common.MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+            .build()
+        return item.buildUpon().setMediaMetadata(metadata).build()
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = mediaSession
 
     /**
      * The service is exported (the system, Bluetooth, the lock screen and Android Auto must reach it), and Media3's
@@ -215,21 +270,68 @@ class PlaybackService : MediaSessionService() {
      * the media-control permission) and a few known media hosts; any other app may connect but only READ what is playing.
      * A limited connection is logged, so a legitimate remote that stopped working can be recognised by its package name.
      */
-    private inner class ControllerGate : MediaSession.Callback {
+    private inner class ControllerGate : MediaLibrarySession.Callback {
         override fun onConnect(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
         ): MediaSession.ConnectionResult {
-            val builder = MediaSession.ConnectionResult.AcceptedResultBuilder(session)
             if (controller.packageName == packageName || controller.isTrusted || controller.packageName in KNOWN_HOSTS) {
-                return builder
-                    .setAvailableSessionCommands(
-                        MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(TOGGLE_FAVORITE).build(),
-                    )
-                    .build()
+                // Library commands too: System UI asks the "recent" root through them to keep the resume card.
+                return MediaSession.ConnectionResult.accept(
+                    MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(TOGGLE_FAVORITE).build(),
+                    MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS,
+                )
             }
             Log.w(TAG, "controller ${controller.packageName} limited to read-only")
-            return builder.setAvailablePlayerCommands(READ_ONLY_COMMANDS).build()
+            return MediaSession.ConnectionResult.accept(
+                MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS,
+                READ_ONLY_COMMANDS,
+            )
+        }
+
+        /**
+         * Playback resumption: the service was stopped (app swiped away, "Stop" in the active-apps list, process killed)
+         * and the resume card in the quick settings / lock screen, a media button (Bluetooth, headset) or the widget asks
+         * for playback. The saved queue and position come back and Media3 starts them. Works whenever the saved session
+         * is on (Settings > Audio > Playback); with it off there is nothing to resume and the request fails.
+         *
+         * With [isForPlayback] false System UI only wants to DRAW the card (for example after a reboot): then one item is
+         * returned, with its cover embedded as bytes because System UI cannot read the private artwork scheme.
+         */
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val container = appContainer
+            val store = sessionStore
+            if (container == null || store == null) {
+                return Futures.immediateFailedFuture(UnsupportedOperationException("saved session is off"))
+            }
+            val future = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+            scope.launch {
+                try {
+                    val saved = withContext(Dispatchers.IO) { store.load() }
+                    val resolved = saved?.let { withContext(Dispatchers.IO) { resolveSaved(container, it) } }
+                    if (resolved == null) {
+                        future.setException(IllegalStateException("nothing saved to resume"))
+                    } else {
+                        val (plan, items, state) = resolved
+                        if (isForPlayback) {
+                            mediaSession.player.shuffleModeEnabled = state?.shuffle ?: false
+                            mediaSession.player.repeatMode = state?.repeatMode ?: Player.REPEAT_MODE_OFF
+                            future.set(MediaSession.MediaItemsWithStartPosition(items, plan.startIndex, plan.positionMs))
+                        } else {
+                            val index = plan.startIndex.coerceIn(0, items.lastIndex)
+                            val card = withCoverBytes(items[index])
+                            future.set(MediaSession.MediaItemsWithStartPosition(listOf(card), 0, plan.positionMs))
+                        }
+                    }
+                } catch (e: Throwable) {
+                    future.setException(e)
+                }
+            }
+            return future
         }
 
         override fun onCustomCommand(
@@ -287,7 +389,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     /**
-     * The user swiped the app away from Recent Apps. By default that means "close the app": stop playback and the
+     * The user swiped the app away from Recent Apps. By default, that means "close the app": stop playback and the
      * service; resources are released in [onDestroy] and the foreground notification goes away with the service.
      * With "keep the player after closing" (Settings > Playback) the service stays instead (see below).
      * (Home, screen off, lock screen and switching apps do NOT call this.)
@@ -339,6 +441,7 @@ class PlaybackService : MediaSessionService() {
             release()
         }
         mediaSession = null
+        artworkLoader = null
         scope.cancel()
         super.onDestroy()
     }

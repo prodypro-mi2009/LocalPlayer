@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.download
 
 import com.localplayer.music.data.metadata.MetadataField
@@ -10,7 +17,7 @@ class YtDlpEngineTest {
     @Test fun parsesIdTitleArtistLines() {
         val out = "abc123\tKlima\tSidarta - Topic\nxyz\tAgapi\tNA\n\nbad id\tx\ty\nabc123\tDuplicate\tz\n"
         val songs = YtDlpEngine.parseListing(out)
-        assertEquals(listOf(FoundSong("abc123", "Klima", "Sidarta"), FoundSong("xyz", "Agapi", "")), songs)
+        assertEquals(songs, listOf(FoundSong("abc123", "Klima", "Sidarta"), FoundSong("xyz", "Agapi", "")))
     }
 
     @Test fun missingTitleFallsBackToId() {
@@ -18,7 +25,7 @@ class YtDlpEngineTest {
     }
 
     @Test fun idsWithPathCharactersAreDropped() {
-        assertEquals(emptyList<Any>(), YtDlpEngine.parseListing("../evil\tT\tA\na/b\tT\tA"))
+        assertEquals(YtDlpEngine.parseListing("../evil\tT\tA\na/b\tT\tA"), emptyList<Any>())
     }
 
     @Test fun artistCleaning() {
@@ -57,12 +64,12 @@ class YtDlpEngineTest {
 
     @Test fun infoJsonGivesAlbumAndReleaseYear() {
         val json = """{"id":"x","album":"Illuminate","release_year":2016,"formats":[{"abr":128,"x":[1,2]}],"track_number":null}"""
-        assertEquals(InfoMeta(album = "Illuminate", year = "2016", trackNumber = null), YtDlpEngine.parseInfo(json))
+        assertEquals(YtDlpEngine.parseInfo(json), InfoMeta(album = "Illuminate", year = "2016", trackNumber = null))
     }
 
     @Test fun infoJsonFallsBackToTheYearOfTheReleaseDate() {
         assertEquals("2016", YtDlpEngine.parseInfo("""{"release_date":"20160923"}""").year)
-        assertEquals(InfoMeta(), YtDlpEngine.parseInfo("""{"album":"NA","title":"x"}"""))
+        assertEquals(YtDlpEngine.parseInfo("""{"album":"NA","title":"x"}"""), InfoMeta())
         assertEquals(7, YtDlpEngine.parseInfo("""{"track_number":7}""").trackNumber)
     }
 

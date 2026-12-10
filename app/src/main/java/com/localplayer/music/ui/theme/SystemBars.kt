@@ -1,8 +1,15 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.theme
 
+import androidx.core.graphics.drawable.toDrawable
 import android.app.Activity
 import android.graphics.Color as AndroidColor
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -10,6 +17,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -34,8 +42,8 @@ fun ThemeMode.isDark(systemDark: Boolean): Boolean = when (this) {
  * Insets themselves are consumed exactly once, by the top bars / bottom bars / Now Playing, not here.
  */
 @Composable
-fun ConfigureSystemBars(activity: ComponentActivity, dark: Boolean) {
-    DisposableEffect(activity, dark) {
+fun ConfigureSystemBars(activity: ComponentActivity, dark: Boolean, lightBackground: Color = AppColors.TrueWhite) {
+    DisposableEffect(activity, dark, lightBackground) {
         val style = if (dark) {
             SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         } else {
@@ -44,7 +52,7 @@ fun ConfigureSystemBars(activity: ComponentActivity, dark: Boolean) {
         activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
         val window = activity.window
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.setBackgroundDrawable(ColorDrawable(if (dark) AppColors.TrueBlack.toArgb() else AppColors.TrueWhite.toArgb()))
+        window.setBackgroundDrawable((if (dark) AppColors.TrueBlack.toArgb() else lightBackground.toArgb()).toDrawable())
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         // Only touch the attributes when needed: re-assigning them forces a relayout of a window that was just recreated.
         if (Build.VERSION.SDK_INT >= 28 &&
@@ -60,7 +68,7 @@ fun ConfigureSystemBars(activity: ComponentActivity, dark: Boolean) {
 
 /**
  * While this composable is in the composition the status bar icons are forced to light (or dark) regardless of the
- * app theme, and restored afterwards. Used by screens that always draw a dark picture behind the status bar
+ * app theme, and restored afterward. Used by screens that always draw a dark picture behind the status bar
  * (the lyrics page), so the clock and battery never end up dark-on-dark in the light theme.
  */
 @Composable

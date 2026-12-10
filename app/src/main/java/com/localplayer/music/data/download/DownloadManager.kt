@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.download
 
 import android.content.Context
@@ -79,8 +86,8 @@ data class DownloadState(
     val findAlbumGain: Boolean = true,
     /** "Update playlist": songs whose file is already in the save folder are not downloaded again. */
     val updatePlaylist: Boolean = false,
-    /** With "Update playlist": a song that is anywhere in the library (same title and artist) is skipped too. */
-    val checkLibrary: Boolean = true,
+    /** A song that is anywhere in the library (same title and artist) is skipped. Works on its own, without "Update playlist". */
+    val checkLibrary: Boolean = false,
     /** "When YouTube asks you to sign in" helpers (all off until the user turns them on). */
     val ytNightly: Boolean = false,
     val ytFallback: Boolean = false,
@@ -149,8 +156,7 @@ class DownloadManager(
     fun setUpdatePlaylist(on: Boolean) {
         val phase = _state.value.phase
         if (phase == DownloadPhase.DOWNLOADING || phase == DownloadPhase.CHECKING) return
-        // Turning Update playlist on switches the library check off, so the switch that appears below asks again.
-        _state.update { it.copy(updatePlaylist = on, checkLibrary = !on) }
+        _state.update { it.copy(updatePlaylist = on) }
         recheckKnown()
     }
 
@@ -181,11 +187,11 @@ class DownloadManager(
 
     fun setDownloadAnyway(id: String, on: Boolean) = edit(id) { it.copy(downloadAnyway = on) }
 
-    /** What is already there (save folder, and the library when asked); null when "Update playlist" is off. */
+    /** What is already there (the save folder with "Update playlist", the library with the library check); null when both are off. */
     private suspend fun scanKnown(): PlaylistSync.Known? {
         val s = _state.value
-        if (!s.updatePlaylist) return null
-        val folder = PlaylistSync.existingKeys(sink.existingNames(settings.downloadFolder.value))
+        if (!s.updatePlaylist && !s.checkLibrary) return null
+        val folder = if (s.updatePlaylist) PlaylistSync.existingKeys(sink.existingNames(settings.downloadFolder.value)) else emptySet()
         // The library is read even when it does not decide what is skipped: it finds the songs that can go to a playlist.
         val library = PlaylistSync.libraryIndex(runCatching { librarySongs() }.getOrDefault(emptyList()))
         return PlaylistSync.Known(folder, library, s.checkLibrary)

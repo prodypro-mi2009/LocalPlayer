@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.backup
 
 /**
@@ -66,7 +73,7 @@ object MiniJson {
 
     private fun numberText(d: Double): String {
         if (d.isNaN() || d.isInfinite()) throw JsonException("NaN/Infinity cannot be stored")
-        return if (d == Math.rint(d) && Math.abs(d) < 1e15) d.toLong().toString() else d.toString()
+        return if (d == kotlin.math.round(d) && kotlin.math.abs(d) < 1e15) d.toLong().toString() else d.toString()
     }
 
     private fun quote(sb: StringBuilder, s: String) {

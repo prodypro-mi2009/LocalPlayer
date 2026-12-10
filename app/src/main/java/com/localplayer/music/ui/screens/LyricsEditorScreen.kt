@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.screens
 
 import com.localplayer.music.ui.components.SaveCancelPill
@@ -64,6 +71,7 @@ import com.localplayer.music.ui.components.AppIcons
 import com.localplayer.music.ui.nav.NavState
 import com.localplayer.music.ui.nav.Screen
 import com.localplayer.music.ui.player.rememberPlaybackPosition
+import kotlin.math.roundToLong
 
 /**
  * Lyrics editor for plain text AND synchronized (LRC) lyrics. Each row has an optional time and a text.
@@ -99,7 +107,7 @@ fun LyricsEditorScreen(
     })
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        SettingsTopBar(stringResource(R.string.edit_lyrics)) { if (!state.saving) nav.pop() }
+        SettingsTopBar(stringResource(R.string.edit_lyrics), onBack = { if (!state.saving) nav.pop() })
         if (state.loading) {
             Column(Modifier.fillMaxSize().padding(24.dp)) { CircularProgressIndicator() }
             return@Column
@@ -212,7 +220,7 @@ fun LyricsEditorScreen(
 
         if (showShift) {
             // Seconds with decimals (0.35 = 350 ms); a comma is accepted too.
-            val amountMs = shiftText.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0.0 }?.let { Math.round(it * 1000) }
+            val amountMs = shiftText.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it >= 0.0 }?.let { (it * 1000).roundToLong() }
             AlertDialog(
                 onDismissRequest = { showShift = false },
                 title = { Text(stringResource(R.string.lyrics_shift_all)) },

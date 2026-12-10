@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui
 
 import com.localplayer.music.ui.components.LibraryTab
@@ -10,9 +17,9 @@ class TabOrderTest {
     private val default = LibraryTab.entries.toList()
 
     @Test fun nullBlankAndGarbageGiveDefault() {
-        assertEquals(default, TabOrder.parse(null))
-        assertEquals(default, TabOrder.parse(""))
-        assertEquals(default, TabOrder.parse("nonsense,YEARS"))
+        assertEquals(TabOrder.parse(null), default)
+        assertEquals(TabOrder.parse(""), default)
+        assertEquals(TabOrder.parse("nonsense,YEARS"), default)
     }
 
     @Test fun serializeRoundTrips() {

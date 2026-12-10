@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.metadata
 
 import org.junit.Assert.assertEquals
@@ -10,7 +17,7 @@ import java.io.RandomAccessFile
 import java.nio.file.Files
 
 class AudioPayloadTest {
-    @Before fun setUp() = FileTagEngine.configure(android = false)
+    @Before fun setUp(): Unit = FileTagEngine.configure(android = false)
 
     private fun copyOf(name: String): File {
         val source = File(requireNotNull(javaClass.getResource("/fixtures/$name")).toURI())

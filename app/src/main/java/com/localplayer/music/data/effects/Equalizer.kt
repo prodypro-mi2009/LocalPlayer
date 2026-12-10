@@ -1,6 +1,14 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.effects
 
 import kotlin.math.ln
+import kotlin.math.roundToInt
 
 /** Presets of the five-band equaliser. Gains are in dB for the five logical bands of [EqModel.BAND_HZ]. */
 enum class EqPreset(val key: String, private val gains: FloatArray?) {
@@ -56,6 +64,6 @@ object EqModel {
                 logicalDb[k] + (logicalDb[k + 1] - logicalDb[k]) * t
             }
         }
-        Math.round(db * 100).toInt().coerceIn(minMb, maxMb)
+        (db * 100).roundToInt().coerceIn(minMb, maxMb)
     }
 }

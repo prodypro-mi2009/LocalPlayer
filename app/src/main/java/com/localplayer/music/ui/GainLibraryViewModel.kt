@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui
 
 import androidx.core.net.toUri
@@ -177,7 +184,7 @@ class GainLibraryViewModel(private val container: AppContainer, private val peak
      * away (so a stop, a crash or an empty battery loses at most the album being measured). False = the user said no.
      */
     private suspend fun runBatch(batch: List<AlbumPlan>): Boolean {
-        val runningJob = kotlin.coroutines.coroutineContext[Job]
+        val runningJob = kotlinx.coroutines.currentCoroutineContext()[Job]
         val active = { runningJob?.isActive != false }
         val context = container.appContext
         val uris = batch.flatMap { it.need }.map { it.uri.toUri() }

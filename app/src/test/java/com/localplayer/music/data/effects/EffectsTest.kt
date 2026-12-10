@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.effects
 
 import org.junit.Assert.*
@@ -53,7 +60,7 @@ class EffectsTest {
         // typical 5-band device effect
         val centers = intArrayOf(60, 230, 910, 3600, 14000)
         val g = floatArrayOf(6f, 4f, 0f, -2f, 1f)
-        assertArrayEquals(intArrayOf(600, 400, 0, -200, 100), EqModel.mapToDevice(g, centers, -1500, 1500), )
+        assertArrayEquals(intArrayOf(600, 400, 0, -200, 100), EqModel.mapToDevice(g, centers, -1500, 1500))
         // clamped to the device range
         assertEquals(1000, EqModel.mapToDevice(floatArrayOf(12f, 12f, 12f, 12f, 12f), intArrayOf(100), -1000, 1000)[0])
         // 3-band and 10-band devices work too; values interpolate monotonically between neighbours

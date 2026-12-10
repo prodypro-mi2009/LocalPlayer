@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data
 
 import com.localplayer.music.data.personalization.ColorMath
@@ -98,19 +105,19 @@ class PersonalizationTest {
 
 class PureModeTest {
     @Test fun blackAndWhiteAreExactOpposites() {
-        val black = com.localplayer.music.data.personalization.PurePalette.of(com.localplayer.music.data.personalization.PureMode.BLACK)!!
+        val black = com.localplayer.music.data.personalization.PurePalette.of(PureMode.BLACK)!!
         assertEquals(0xFF000000.toInt(), black.surface)
         assertEquals(0xFFFFFFFF.toInt(), black.control)
         assertEquals(black.surface, black.onControl)
         assertEquals(black.control, black.onSurface)
-        val white = com.localplayer.music.data.personalization.PurePalette.of(com.localplayer.music.data.personalization.PureMode.WHITE)!!
+        val white = com.localplayer.music.data.personalization.PurePalette.of(PureMode.WHITE)!!
         assertEquals(0xFFFFFFFF.toInt(), white.surface)
         assertEquals(0xFF000000.toInt(), white.control)
-        assertNull(com.localplayer.music.data.personalization.PurePalette.of(com.localplayer.music.data.personalization.PureMode.OFF))
+        assertNull(com.localplayer.music.data.personalization.PurePalette.of(PureMode.OFF))
     }
 
     @Test fun everyPureColourIsGreyAndReadable() {
-        for (mode in listOf(com.localplayer.music.data.personalization.PureMode.BLACK, com.localplayer.music.data.personalization.PureMode.WHITE)) {
+        for (mode in listOf(PureMode.BLACK, PureMode.WHITE)) {
             val p = com.localplayer.music.data.personalization.PurePalette.of(mode)!!
             for (c in listOf(p.surface, p.control, p.secondaryText, p.outline, p.outlineVariant)) {
                 val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
@@ -125,7 +132,7 @@ class PureModeTest {
     }
 
     @Test fun pureModeForcesTheThemeAndParsesSafely() {
-        val m = com.localplayer.music.data.personalization.PureMode.Companion
+        val m = PureMode.Companion
         assertEquals(true, PureMode.BLACK.forcedDark)
         assertEquals(false, PureMode.WHITE.forcedDark)
         assertNull(PureMode.OFF.forcedDark)
@@ -135,7 +142,7 @@ class PureModeTest {
     }
 
     @Test fun lyricsAlignmentParsesSafelyAndLyricsFontPersists() {
-        val a = com.localplayer.music.data.personalization.LyricsAlignment.Companion
+        val a = LyricsAlignment.Companion
         assertEquals(LyricsAlignment.START, a.fromKey(null))
         assertEquals(LyricsAlignment.CENTER, a.fromKey("center"))
         assertEquals(LyricsAlignment.END, a.fromKey("end"))

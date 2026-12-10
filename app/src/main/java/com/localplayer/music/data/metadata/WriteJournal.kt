@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.metadata
 
 import java.io.File
@@ -90,7 +97,7 @@ class WriteJournal(private val root: File) {
     /**
      * The [max] newest of [entries] (by start time), newest first. The others are NOT deleted: a recovery folder holds
      * the only copy of an original whose file is damaged, so it stays until the person has dealt with it (the next
-     * ones are offered afterwards).
+     * ones are offered afterward).
      */
     fun keepNewest(entries: List<Entry>, max: Int = MAX_KEPT): List<Entry> =
         entries.sortedByDescending { it.startedAt }.take(max)

@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui
 
 import android.content.Intent
@@ -147,6 +154,10 @@ class BackupViewModel(private val container: AppContainer) : ViewModel() {
             val ctx = container.localizedContext()
             val lines = ArrayList<String>()
             if (settingsPart && settingsResult is ApplyResult.Success) lines += ctx.getString(R.string.backup_res_settings, settingsResult.changed)
+            // On/off switches of Widgets, ReplayGain and Equalizer that this import deliberately left alone: say so, so nobody has to guess.
+            if (settingsPart && settingsResult is ApplyResult.Success && !s.restoreActivation && s.plan.keptActivation.isNotEmpty()) {
+                lines += ctx.getString(R.string.backup_res_kept, s.plan.keptActivation.joinToString(", "))
+            }
             libResult?.let { r ->
                 if (LibrarySection.PLAYLISTS in chosenLibrary && lib!!.playlists.isNotEmpty())
                     lines += ctx.getString(R.string.backup_res_playlists, r.playlistsAdded, r.playlistsMerged, r.playlistTracks)

@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.screens
 
 import com.localplayer.music.ui.nav.Screen
@@ -35,6 +42,7 @@ import com.localplayer.music.ui.components.SettingsScaffold
 import com.localplayer.music.ui.components.SettingsSliderRow
 import com.localplayer.music.ui.components.SettingsSwitchRow
 import com.localplayer.music.ui.nav.NavState
+import kotlin.math.roundToInt
 
 @Composable
 internal fun SwitchRow(title: Int, note: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
@@ -69,7 +77,7 @@ fun AudioSettingsScreen(nav: NavState, viewModel: LibraryViewModel) = SettingsHu
     ),
 )
 
-/** Settings > Audio > Playback: restoring the queue after the app was closed, and the (opt-in) fade between songs. */
+/** Settings > Audio > Playback: restoring the queue, the (opt-in) fade between songs and the (opt-in) internet radio. (The file-info chip switch moved to Appearance > Now Playing.) */
 @Composable
 fun PlaybackSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
     val s = viewModel.settings
@@ -77,7 +85,7 @@ fun PlaybackSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
     val keepOpen by s.keepPlayerAfterClose.collectAsStateWithLifecycle()
     val fade by s.fadeBetweenSongs.collectAsStateWithLifecycle()
     val seconds by s.fadeSeconds.collectAsStateWithLifecycle()
-    val hideChip by s.hideFileInfoChip.collectAsStateWithLifecycle()
+    val streams by s.streamsEnabled.collectAsStateWithLifecycle()
     SettingsScaffold(title = stringResource(R.string.playback_title), onBack = { nav.pop() }) {
         SettingsGroup {
             item { SettingsSwitchRow(stringResource(R.string.playback_restore), restore, s::setRestoreQueue, note = stringResource(R.string.playback_restore_note)) }
@@ -89,7 +97,7 @@ fun PlaybackSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
                         title = stringResource(R.string.playback_fade_length, seconds),
                         valueText = "",
                         value = seconds.toFloat(),
-                        onChange = { s.setFadeSeconds(Math.round(it)) },
+                        onChange = { s.setFadeSeconds(it.roundToInt()) },
                         range = com.localplayer.music.playback.FadeMath.MIN_SECONDS.toFloat()..com.localplayer.music.playback.FadeMath.MAX_SECONDS.toFloat(),
                         steps = com.localplayer.music.playback.FadeMath.MAX_SECONDS - com.localplayer.music.playback.FadeMath.MIN_SECONDS - 1,
                     )
@@ -97,7 +105,7 @@ fun PlaybackSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
             }
         }
         SettingsGroup {
-            item { SettingsSwitchRow(stringResource(R.string.hide_file_chip), hideChip, s::setHideFileInfoChip, note = stringResource(R.string.hide_file_chip_note)) }
+            item { SettingsSwitchRow(stringResource(R.string.stream_setting), streams, s::setStreamsEnabled, info = stringResource(R.string.stream_setting_note)) }
         }
     }
 }
@@ -108,8 +116,11 @@ fun ReplayGainSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
     val rgOn by s.replayGainEnabled.collectAsStateWithLifecycle()
     val rgMode by s.replayGainMode.collectAsStateWithLifecycle()
     val rgClip by s.replayGainPreventClipping.collectAsStateWithLifecycle()
-    SettingsScaffold(title = stringResource(R.string.rg_title), onBack = { nav.pop() }) {
-        SettingsGroup(note = if (rgOn) stringResource(R.string.rg_limits) else null) {
+    SettingsScaffold(
+        title = stringResource(R.string.rg_title), onBack = { nav.pop() },
+        infoTexts = listOf(stringResource(R.string.rg_limits), stringResource(R.string.rg_mode_note), stringResource(R.string.gain_lib_card_note)),
+    ) {
+        SettingsGroup {
             item { SettingsSwitchRow(stringResource(R.string.rg_title), rgOn, viewModel::setReplayGainEnabled, note = stringResource(R.string.rg_note)) }
             if (rgOn) {
                 item {
@@ -126,19 +137,13 @@ fun ReplayGainSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
                                 label = { Text(stringResource(R.string.rg_album)) },
                             )
                         }
-                        Text(
-                            stringResource(R.string.rg_mode_note),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
                     }
                 }
                 item { SettingsSwitchRow(stringResource(R.string.rg_clip), rgClip, viewModel::setReplayGainPreventClipping, note = stringResource(R.string.rg_clip_note)) }
             }
         }
         // Always available (even with ReplayGain playback off): finds and writes the tags the playback then uses.
-        SettingsGroup(note = stringResource(R.string.gain_lib_card_note)) {
+        SettingsGroup {
             item { SettingsLinkRow(title = stringResource(R.string.gain_lib_title), onClick = { nav.push(Screen.GainLibrary) }) }
             item { SettingsLinkRow(title = stringResource(R.string.peak_lib_title), onClick = { nav.push(Screen.PeakLibrary) }) }
         }
@@ -182,7 +187,7 @@ fun EqualizerSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
                                 Text(bandLabel(hz), Modifier.weight(0.25f), style = MaterialTheme.typography.bodyMedium)
                                 Slider(
                                     value = shown[i],
-                                    onValueChange = { viewModel.setEqCustomBand(i, Math.round(it * 2) / 2f) },
+                                    onValueChange = { viewModel.setEqCustomBand(i, (it * 2).roundToInt() / 2f) },
                                     valueRange = -EqModel.MAX_DB..EqModel.MAX_DB,
                                     modifier = Modifier.weight(0.5f),
                                 )
@@ -201,10 +206,13 @@ fun EqualizerSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
 @Composable
 fun WidgetsSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
     val on by viewModel.settings.widgetsEnabled.collectAsStateWithLifecycle()
-    SettingsScaffold(title = stringResource(R.string.settings_widgets), onBack = { nav.pop() }) {
-        SettingsGroup(note = stringResource(R.string.widgets_off_note)) {
+    SettingsScaffold(
+        title = stringResource(R.string.settings_widgets),
+        onBack = { nav.pop() },
+        infoTexts = listOf(stringResource(R.string.widgets_how), stringResource(R.string.widgets_off_note)),
+    ) {
+        SettingsGroup {
             item { SettingsSwitchRow(stringResource(R.string.widgets_title), on, viewModel::setWidgetsEnabled, note = stringResource(R.string.widgets_note)) }
-            item { SettingsCustomRow { Text(stringResource(R.string.widgets_how), style = MaterialTheme.typography.bodyMedium) } }
         }
     }
 }

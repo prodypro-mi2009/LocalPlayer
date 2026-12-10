@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.player
 
 import androidx.compose.animation.core.Animatable
@@ -329,14 +336,14 @@ private fun QueueToolbar(viewModel: LibraryViewModel, actions: QueueActions) {
             )
             com.localplayer.music.ui.components.AppDropdownMenu(expanded = menuOpen, onDismiss = { menuOpen = false }) {
                 com.localplayer.music.ui.components.AppMenuItem(
-                    com.localplayer.music.ui.components.AppIcons.Close,
+                    AppIcons.Close,
                     stringResource(R.string.queue_clear_upcoming),
                 ) {
                     menuOpen = false
                     actions.clearUpcoming()
                 }
                 com.localplayer.music.ui.components.AppMenuItem(
-                    com.localplayer.music.ui.components.AppIcons.Delete,
+                    AppIcons.Delete,
                     stringResource(R.string.clear_queue),
                 ) {
                     menuOpen = false

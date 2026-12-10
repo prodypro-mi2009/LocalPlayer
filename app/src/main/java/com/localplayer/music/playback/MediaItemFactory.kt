@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.playback
 
 import androidx.core.net.toUri
@@ -18,6 +25,8 @@ object MediaItemFactory {
     private const val EXTRA_OCCURRENCE = "occurrence_id"
     private const val EXTRA_RANK = "shuffle_rank"
     private const val EXTRA_ADDED_BY = "jam_added_by"
+    private const val EXTRA_STREAM = "is_stream"
+    private const val EXTRA_STREAM_NAME = "stream_name"
 
     /** URI scheme understood by [ArtworkBitmapLoader]; used so the media notification can show embedded art. */
     const val ARTWORK_SCHEME = "trackart"
@@ -85,11 +94,43 @@ object MediaItemFactory {
             .build()
     }
 
+    /**
+     * An internet radio stream the user opened from a link. It is not a library song: no favourites, history, statistics,
+     * ReplayGain or saved-queue entry. Until the stream announces its own name the item is called [name] (when the user
+     * gave one) or the host of the link; [liveLabel] is the second line before the first song tag arrives.
+     */
+    fun createStream(url: String, name: String?, liveLabel: String): MediaItem {
+        val shown = name?.takeIf { it.isNotBlank() } ?: com.localplayer.music.data.stream.StreamRules.hostOf(url) ?: url
+        val extras = Bundle().apply {
+            putString(EXTRA_SOURCE_URI, url)
+            putBoolean(EXTRA_STREAM, true)
+            putString(EXTRA_STREAM_NAME, name?.trim().orEmpty())
+            putString(EXTRA_OCCURRENCE, QueueOccurrence.newId())
+        }
+        val metadata = MediaMetadata.Builder()
+            .setTitle(shown)
+            .setArtist(liveLabel)
+            .setIsPlayable(true)
+            .setIsBrowsable(false)
+            .setExtras(extras)
+            .build()
+        return MediaItem.Builder()
+            .setMediaId("stream:" + Integer.toHexString(url.lowercase().hashCode()))
+            .setUri(url)
+            .setMediaMetadata(metadata)
+            .build()
+    }
+
+    fun isStream(item: MediaItem): Boolean = item.mediaMetadata.extras?.getBoolean(EXTRA_STREAM, false) == true
+
+    /** The name the user gave the stream; empty when none (the stream's own name or the host is used then). */
+    fun streamName(item: MediaItem): String = item.mediaMetadata.extras?.getString(EXTRA_STREAM_NAME).orEmpty()
+
     /** Name of the Jam guest who added this item; null for the host's own songs. */
     fun addedBy(item: MediaItem): String? = item.mediaMetadata.extras?.getString(EXTRA_ADDED_BY)
 
-    /** The library URI of the item (history, favourites, statistics); null for a Jam song, which is not in the library. */
-    fun libraryUri(item: MediaItem): String? = if (addedBy(item) != null) null else trackUri(item)
+    /** The library URI of the item (history, favourites, statistics); null for a Jam song or a stream, which are not in the library. */
+    fun libraryUri(item: MediaItem): String? = if (addedBy(item) != null || isStream(item)) null else trackUri(item)
 
     /** The stable track URI stored in the item. */
     fun trackUri(item: MediaItem): String? = item.mediaMetadata.extras?.getString(EXTRA_SOURCE_URI)

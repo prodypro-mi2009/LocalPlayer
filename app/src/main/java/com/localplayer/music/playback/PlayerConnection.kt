@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.playback
 
 import android.content.ComponentName
@@ -34,6 +41,8 @@ data class NowPlaying(
     val durationHintMs: Long,
     /** Stable track URI (favourites, lyrics, audio specs are looked up by it). */
     val uri: String?,
+    /** An internet radio stream (live: no length, no seeking, not a library song). */
+    val isStream: Boolean = false,
 )
 
 data class PlayerState(
@@ -122,6 +131,11 @@ class PlayerConnection(private val context: Context) {
         remote.value = view
     }
 
+    private val _connected = MutableStateFlow(false)
+
+    /** True while the controller is connected to the playback service (so [state] is the service's real answer). */
+    val connected: StateFlow<Boolean> = _connected.asStateFlow()
+
     private val _positionJumps = MutableStateFlow(0)
     /** Increases on every seek / position jump, so a synchronized view can re-sync even while paused. */
     val positionJumps: StateFlow<Int> = _positionJumps.asStateFlow()
@@ -173,6 +187,7 @@ class PlayerConnection(private val context: Context) {
                     c.addListener(listener)
                     publishQueue(c)
                     publishState(c)
+                    _connected.value = true
                 }
                 if (!accepted) MediaController.releaseFuture(pendingFuture) // released or replaced meanwhile
             },
@@ -187,6 +202,7 @@ class PlayerConnection(private val context: Context) {
                 it.removeListener(listener)
             }
             lifecycle.release() // cancels every command still waiting
+            _connected.value = false
             future?.let { MediaController.releaseFuture(it) }
             future = null
             startTracker.clear()
@@ -238,6 +254,43 @@ class PlayerConnection(private val context: Context) {
     fun playQueue(items: List<MediaItem>, startIndex: Int, forceShuffle: Boolean = false) = withController {
         startTracker.clear()
         QueueOps.replaceQueue(it, items, startIndex, forceShuffle)
+        it.prepare()
+        it.play()
+        markStarted(it)
+    }
+
+    /**
+     * Plays an internet radio stream (a link the user gave) right now, replacing the queue like tapping a song does.
+     * The stream's own tags (station name, genre, the song now playing) arrive while it plays, see [describe].
+     */
+    fun playStream(url: String, name: String? = null) = withController {
+        val label = com.localplayer.music.data.AppLanguage.wrap(context).getString(com.localplayer.music.R.string.stream_live)
+        startTracker.clear()
+        QueueOps.replaceQueue(it, listOf(MediaItemFactory.createStream(url, name, label)), 0, false)
+        it.prepare()
+        it.play()
+        markStarted(it)
+    }
+
+    /**
+     * Search result tap: plays [item] right now but keeps the queue that was there. The song goes right after the
+     * current one and is started at once; when it ends, the old queue continues (including earlier Play next
+     * entries). With an empty queue it simply starts as a one-song queue.
+     */
+    fun playNowKeepQueue(item: MediaItem) = withController {
+        if (it.mediaItemCount == 0) {
+            startTracker.clear()
+            QueueOps.replaceQueue(it, listOf(item), 0, false)
+        } else if (it.currentMediaItem?.mediaId == item.mediaId) {
+            if (!it.isPlaying) it.play()
+            markStarted(it)
+            return@withController
+        } else {
+            val tagged = MediaItemFactory.withOccurrence(MediaItemFactory.clean(item), QueueOccurrence.newId())
+            val at = it.currentMediaItemIndex + 1
+            it.addMediaItem(at, tagged)
+            it.seekToDefaultPosition(at)
+        }
         it.prepare()
         it.play()
         markStarted(it)
@@ -489,7 +542,7 @@ class PlayerConnection(private val context: Context) {
     /**
      * Undo of [dismissQueue]. Checked again here, on the controller thread, immediately before restoring: the
      * queue must still be empty AND must not have received any song since the dismissal (selecting a song,
-     * adding one, replacing the queue: even if it was removed again). Otherwise nothing changes and false is
+     * adding one, replacing the queue: even if it was removed again). Otherwise, nothing changes and false is
      * returned. A valid Undo restores queue, current song, position and the play/pause state.
      */
     suspend fun restoreQueue(snapshot: QueueSnapshot): Boolean = request { c ->
@@ -558,17 +611,7 @@ class PlayerConnection(private val context: Context) {
 
     private fun publishState(player: Player) {
         val item = player.currentMediaItem
-        val nowPlaying = item?.let {
-            NowPlaying(
-                mediaId = it.mediaId,
-                title = it.mediaMetadata.title?.toString().orEmpty(),
-                artist = it.mediaMetadata.artist?.toString().orEmpty(),
-                album = it.mediaMetadata.albumTitle?.toString().orEmpty(),
-                artwork = MediaItemFactory.artworkRef(it),
-                durationHintMs = it.mediaMetadata.durationMs ?: 0L,
-                uri = MediaItemFactory.libraryUri(it),
-            )
-        }
+        val nowPlaying = item?.let { describe(player, it) }
         val playing = player.isPlaying ||
             (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING)
         val reportedDuration = player.duration
@@ -587,6 +630,54 @@ class PlayerConnection(private val context: Context) {
             queueSize = player.mediaItemCount,
             shuffleEnabled = player.shuffleModeEnabled,
             repeatMode = player.repeatMode,
+        )
+    }
+
+    /**
+     * What the screens show for [it]. A library song: the tags of its own item. A stream: the item only knows the link,
+     * the tags are announced by the station WHILE it plays (ICY), so they are read from the player's live metadata:
+     * station name and genre (`station`, `genre`), and the song now playing as one text, usually "Artist - Title".
+     * Layout of the three lines: title, artist, "station · genre".
+     */
+    private fun describe(player: Player, it: MediaItem): NowPlaying {
+        if (!MediaItemFactory.isStream(it)) {
+            return NowPlaying(
+                mediaId = it.mediaId,
+                title = it.mediaMetadata.title?.toString().orEmpty(),
+                artist = it.mediaMetadata.artist?.toString().orEmpty(),
+                album = it.mediaMetadata.albumTitle?.toString().orEmpty(),
+                artwork = MediaItemFactory.artworkRef(it),
+                durationHintMs = it.mediaMetadata.durationMs ?: 0L,
+                uri = MediaItemFactory.libraryUri(it),
+            )
+        }
+        val live = player.mediaMetadata
+        val itemTitle = it.mediaMetadata.title?.toString().orEmpty()
+        val itemArtist = it.mediaMetadata.artist?.toString().orEmpty()
+        val given = MediaItemFactory.streamName(it)
+        val station = given.ifBlank { live.station?.toString()?.trim().orEmpty() }.ifBlank { itemTitle }
+        val genre = live.genre?.toString()?.trim().orEmpty()
+        val stationLine = if (genre.isEmpty()) station else "$station · $genre"
+        // The live title is the song tag only once it differs from the name the item was created with.
+        val announced = live.title?.toString()?.trim().orEmpty().takeIf { t -> t.isNotEmpty() && t != itemTitle }
+        val tag = com.localplayer.music.data.stream.StreamRules.splitStreamTitle(announced)
+        val title: String
+        val artist: String
+        val album: String
+        when {
+            tag == null -> { title = station; artist = itemArtist; album = genre }
+            tag.artist == null -> { title = tag.title; artist = station; album = genre }
+            else -> { title = tag.title; artist = tag.artist; album = stationLine }
+        }
+        return NowPlaying(
+            mediaId = it.mediaId,
+            title = title,
+            artist = artist,
+            album = album,
+            artwork = null,
+            durationHintMs = 0L,
+            uri = null,
+            isStream = true,
         )
     }
 

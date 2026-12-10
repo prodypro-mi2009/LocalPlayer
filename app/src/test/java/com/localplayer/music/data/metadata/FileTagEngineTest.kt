@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.metadata
 
 import org.junit.Assert.assertEquals
@@ -32,7 +39,7 @@ class FileTagEngineTest {
         MetadataField.LYRICS to "[00:01.00]line one\n[00:02.50]γραμμή δύο\n[01:03.123]third",
     )
 
-    @Before fun setUp() = FileTagEngine.configure(android = false)
+    @Before fun setUp(): Unit = FileTagEngine.configure(android = false)
 
     private fun copyOf(name: String): File {
         val source = File(requireNotNull(javaClass.getResource("/fixtures/$name")).toURI())
@@ -46,7 +53,7 @@ class FileTagEngineTest {
         block("t.m4a", AudioContainer.MP4)
     }
 
-    @Test fun everyFieldIsWrittenToTheActualFileAndNothingElseChanges() = forEachWritable { name, container ->
+    @Test fun everyFieldIsWrittenToTheActualFileAndNothingElseChanges(): Unit = forEachWritable { name, container ->
         val original = FileTagEngine.read(copyOf(name), container)
         for (field in MetadataField.entries.filter { container != AudioContainer.MP4 || it !in MetadataField.gainFields }) {
             val file = copyOf(name)
@@ -58,7 +65,7 @@ class FileTagEngineTest {
         }
     }
 
-    @Test fun editingOneFieldKeepsArtworkLyricsAndOtherTags() = forEachWritable { name, container ->
+    @Test fun editingOneFieldKeepsArtworkLyricsAndOtherTags(): Unit = forEachWritable { name, container ->
         val file = copyOf(name)
         val before = FileTagEngine.read(file, container)
         assertTrue("$name fixture should have artwork", before.hasArtwork)
@@ -75,7 +82,7 @@ class FileTagEngineTest {
         assertEquals(before.composer, after.composer)
     }
 
-    @Test fun artworkIsByteForByteIdenticalAfterEveryUnrelatedEdit() = forEachWritable { name, container ->
+    @Test fun artworkIsByteForByteIdenticalAfterEveryUnrelatedEdit(): Unit = forEachWritable { name, container ->
         val before = FileTagEngine.read(copyOf(name), container)
         assertTrue("$name needs fingerprints", before.artworkFingerprints.isNotEmpty())
         for (field in MetadataField.entries.filter { container != AudioContainer.MP4 || it !in MetadataField.gainFields }) {
@@ -86,21 +93,21 @@ class FileTagEngineTest {
         }
     }
 
-    @Test fun lyricsAreWrittenExactlyIncludingTimestampsAndGreek() = forEachWritable { name, container ->
+    @Test fun lyricsAreWrittenExactlyIncludingTimestampsAndGreek(): Unit = forEachWritable { name, container ->
         val file = copyOf(name)
         val lrc = "[ti:Title]\n[00:12.50]Πρώτη γραμμή\n[00:15.00][01:20.00]repeat\n"
         TestTagWrite.write(file, container, mapOf(MetadataField.LYRICS to lrc))
         assertEquals(lrc, FileTagEngine.read(file, container).lyrics)
     }
 
-    @Test fun editingTheTagsKeepsExistingLyrics() = forEachWritable { name, container ->
+    @Test fun editingTheTagsKeepsExistingLyrics(): Unit = forEachWritable { name, container ->
         val file = copyOf(name)
         val before = FileTagEngine.read(file, container)
         TestTagWrite.write(file, container, mapOf(MetadataField.ARTIST to "Rack"))
         assertEquals(before.lyrics, FileTagEngine.read(file, container).lyrics)
     }
 
-    @Test fun userTextIsWrittenExactly() = forEachWritable { name, container ->
+    @Test fun userTextIsWrittenExactly(): Unit = forEachWritable { name, container ->
         val file = copyOf(name)
         val changes: MetadataChanges = mapOf(
             MetadataField.ARTIST to "Rack feat. X",
@@ -116,7 +123,7 @@ class FileTagEngineTest {
         assertEquals("line1\nline2", after.comment)
     }
 
-    @Test fun clearingAFieldRemovesItFromTheFile() = forEachWritable { name, container ->
+    @Test fun clearingAFieldRemovesItFromTheFile(): Unit = forEachWritable { name, container ->
         val file = copyOf(name)
         TestTagWrite.write(file, container, mapOf(MetadataField.COMPOSER to null))
         assertNull(FileTagEngine.read(file, container).composer)
@@ -160,7 +167,7 @@ class FileTagEngineTest {
 
     // --- lyrics: the file is the source of truth ------------------------------------------------
 
-    @Test fun lyricsReplaceDeleteAndRewriteOnTheRealFile() = forEachWritable { name, container ->
+    @Test fun lyricsReplaceDeleteAndRewriteOnTheRealFile(): Unit = forEachWritable { name, container ->
         val file = copyOf(name)
         val original = FileTagEngine.read(file, container)
 
@@ -183,7 +190,7 @@ class FileTagEngineTest {
         val cleared = FileTagEngine.read(file, container)
         assertNull("$name cleared", cleared.lyrics)
 
-        // plain lyrics afterwards
+        // plain lyrics afterward
         TestTagWrite.write(file, container, mapOf(MetadataField.LYRICS to "plain\n\nΕλληνικά"))
         val plain = FileTagEngine.read(file, container)
         assertEquals("$name plain", "plain\n\nΕλληνικά", plain.lyrics)

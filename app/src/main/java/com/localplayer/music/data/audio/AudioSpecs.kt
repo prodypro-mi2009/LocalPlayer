@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.audio
 
 import androidx.core.net.toUri
@@ -44,7 +51,7 @@ class AudioSpecReader(private val context: Context) {
 
     suspend fun read(uri: String, displayName: String, sizeBytes: Long, durationMs: Long, lastModified: Long): AudioSpecs {
         val key = "$uri|$lastModified"
-        cache.get(key)?.let { return it }
+        cache[key]?.let { return it }
         val specs = withContext(Dispatchers.IO) { extract(uri, displayName, sizeBytes, durationMs) }
         cache.put(key, specs)
         return specs

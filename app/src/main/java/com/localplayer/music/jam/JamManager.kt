@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.jam
 
 import androidx.core.content.edit
@@ -462,7 +469,7 @@ class JamManager(private val context: Context, private val player: PlayerConnect
     /** Shows (or removes) the notification that asks this phone for its vote. */
     private fun voteAlert(proposal: JamProposal?, myId: String?) {
         val mine = proposal != null && myId != null && proposal.byId != myId && myId !in proposal.yes && myId !in proposal.no
-        if (mine) JamVoteNotifier.show(context, proposal!!) else JamVoteNotifier.cancel(context)
+        if (mine) JamVoteNotifier.show(context, proposal) else JamVoteNotifier.cancel(context)
     }
 
     fun kick(memberId: String) {
@@ -765,7 +772,7 @@ class JamManager(private val context: Context, private val player: PlayerConnect
     private fun isRecent(file: File) = System.currentTimeMillis() - file.lastModified() < 60_000L
 
     private suspend fun markLoaded(g: JamGuest, id: String) {
-        loadedIds.value = loadedIds.value + id
+        loadedIds.value += id
         _ui.update { it.copy(loaded = loadedIds.value) }
         publishRemote()
         g.reportReady(loadedIds.value)

@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.lyrics
 
 /** One editable row of the lyrics editor. [timeText] is empty for a plain (unsynchronized) line. */
@@ -61,7 +68,7 @@ object LyricsEditorModel {
             if (time.isNotEmpty() && LrcParser.parseTimestamp(time) == null) return Result.BadTimestamp(index + 1, time)
         }
         val raw = toText(document)
-        return Result.Ok(if (raw.isBlank()) null else raw)
+        return Result.Ok(raw.ifBlank { null })
     }
 
     /**

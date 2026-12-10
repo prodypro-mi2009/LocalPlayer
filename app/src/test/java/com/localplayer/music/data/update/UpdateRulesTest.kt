@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.update
 
 import org.junit.Assert.assertFalse
@@ -52,13 +59,13 @@ class UpdateRulesTest {
 
     @Test fun autoCheck_isLimitedToOncePerWeekAndNeedsOptInAndRepo() {
         val day = UpdateRules.AUTO_CHECK_INTERVAL_MS
-        assertTrue(UpdateRules.shouldAutoCheck(true, true, 1000L, 0L))
-        assertFalse(UpdateRules.shouldAutoCheck(false, true, 1000L, 0L))
-        assertFalse(UpdateRules.shouldAutoCheck(true, false, 1000L, 0L))
-        assertFalse(UpdateRules.shouldAutoCheck(true, true, day, 1L + 1000L))
-        assertTrue(UpdateRules.shouldAutoCheck(true, true, day + 5000L, 1000L))
+        assertTrue(UpdateRules.shouldAutoCheck(enabled = true, repoConfigured = true, nowMs = 1000L, 0L))
+        assertFalse(UpdateRules.shouldAutoCheck(enabled = false, repoConfigured = true, nowMs = 1000L, 0L))
+        assertFalse(UpdateRules.shouldAutoCheck(enabled = true, repoConfigured = false, nowMs = 1000L, 0L))
+        assertFalse(UpdateRules.shouldAutoCheck(enabled = true, repoConfigured = true, nowMs = day, 1L + 1000L))
+        assertTrue(UpdateRules.shouldAutoCheck(enabled = true, repoConfigured = true, nowMs = day + 5000L, 1000L))
         // a clock that went backwards must not block checks forever
-        assertTrue(UpdateRules.shouldAutoCheck(true, true, 500L, 10_000L))
+        assertTrue(UpdateRules.shouldAutoCheck(enabled = true, repoConfigured = true, nowMs = 500L, 10_000L))
     }
 
     @Test fun tagsWithDotAfterV_andBetaOrdering() {

@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.stats
 
 import java.time.DayOfWeek
@@ -124,8 +131,8 @@ class TimeRangesTest {
     }
 
     @Test fun hoursMinutes() {
-        assertEquals(1L to 5, TimeRanges.hoursMinutes(3_900_000))
-        assertEquals(0L to 0, TimeRanges.hoursMinutes(59_999))
-        assertEquals(0L to 0, TimeRanges.hoursMinutes(-5))
+        assertEquals(TimeRanges.hoursMinutes(3_900_000), 1L to 5)
+        assertEquals(TimeRanges.hoursMinutes(59_999), 0L to 0)
+        assertEquals(TimeRanges.hoursMinutes(-5), 0L to 0)
     }
 }

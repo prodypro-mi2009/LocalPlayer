@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -341,7 +348,15 @@ fun PlainLyrics(text: String, modifier: Modifier = Modifier, textAlign: TextAlig
  * artwork so a slow result for the previous song is dropped.
  */
 @Composable
-fun rememberBlurredArtwork(artwork: ArtworkRef?, restoreLast: Boolean = false, level: Int = ArtworkBlur.TEXTURE_LEVEL): ImageBitmap? {
+fun rememberBlurredArtwork(
+    artwork: ArtworkRef?,
+    restoreLast: Boolean = false,
+    level: Int = ArtworkBlur.TEXTURE_LEVEL,
+    /** The player has answered (connected). With no song then, a restored picture is dropped after a short moment, not 4 s. */
+    playerReady: Boolean = false,
+    /** The user just removed the song on purpose (swiped the mini player away): no waiting, the picture goes at once. */
+    clearNow: Boolean = false,
+): ImageBitmap? {
     val appContext = LocalContext.current.applicationContext
     val repository = (appContext as LocalPlayerApp).container.artwork
     // NOT reset when the song changes: the previous picture stays until the new one is ready, so the background
@@ -356,11 +371,11 @@ fun rememberBlurredArtwork(artwork: ArtworkRef?, restoreLast: Boolean = false, l
                 ?: if (restoreLast) ArtworkBlur.loadLast(appContext)?.asImageBitmap() else null,
         )
     }
-    LaunchedEffect(artwork, level) {
+    LaunchedEffect(artwork, level, playerReady, clearNow) {
         if (artwork == null) {
             // The song info is briefly empty while the player reconnects after the app comes back to the front.
             // Keep the picture for a moment; only a lasting "no artwork" clears it.
-            delay(if (restoreLast) 4_000 else 2_000)
+            delay(if (clearNow) 0 else if (restoreLast) (if (playerReady) 1_000 else 4_000) else 2_000)
             result = null
             // Nothing is playing (an empty queue): the next start must be plain black, not the old picture.
             if (restoreLast) withContext(Dispatchers.IO) { ArtworkBlur.clearLast(appContext) }

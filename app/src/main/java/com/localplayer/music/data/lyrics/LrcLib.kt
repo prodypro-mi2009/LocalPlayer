@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.lyrics
 
 import kotlin.math.abs
@@ -51,13 +58,12 @@ object LrcLibMatcher {
         return withoutBrackets.ifEmpty { folded.replace(nonWord, " ").trim() }
     }
 
-    /** The title without "(feat. X)" / "[Remastered]" parts, for an extra search query; the original when nothing is left. */
+    /** The title without "(feat. X)" / "`Remastered`" parts, for an extra search query; the original when nothing is left. */
     fun cleanTitle(title: String): String =
         title.replace(brackets, " ").replace(Regex("\\s+"), " ").trim().ifEmpty { title.trim() }
 
     private fun sameText(a: String, b: String): Boolean {
-        if (a.isEmpty() || b.isEmpty()) return false
-        return a == b || a.contains(b) || b.contains(a)
+        return a.isNotEmpty() && b.isNotEmpty() && (a == b || a.contains(b) || b.contains(a))
     }
 
     fun rank(results: List<LrcLibResult>, title: String, artist: String?, durationMs: Long): List<RankedLyrics> {

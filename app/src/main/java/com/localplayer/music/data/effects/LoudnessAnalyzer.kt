@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.effects
 
 import android.content.Context
@@ -13,7 +20,7 @@ import java.nio.ByteOrder
 /**
  * Measures a song's loudness by decoding it with Android's own decoder (nothing is written, the file is only read).
  * Blocking and CPU heavy (a few seconds per song): callers run it on a background dispatcher and only when the user
- * asked for it. [active] is polled so a cancelled job stops decoding.
+ * asked for it. `active` is polled so a cancelled job stops decoding.
  */
 object LoudnessAnalyzer {
     fun analyze(context: Context, uri: Uri, active: () -> Boolean = { true }): Loudness? {

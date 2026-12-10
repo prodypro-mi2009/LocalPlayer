@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.library
 
 import androidx.core.net.toUri
@@ -154,7 +161,7 @@ class LibraryRepository(
     /**
      * A picked folder was renamed or moved: the user points at its new place. Every song whose file is found there at
      * the same relative path keeps its database row and all its data (favourites, playlists, history, statistics,
-     * hidden state, artist overrides); only its address changes. Songs that are not there any more are removed from
+     * hidden state, artist overrides); only its address changes. Songs that are not there anymore are removed from
      * the index like in [removeLibraryFolder]. Nothing is changed when the new folder cannot be read completely.
      */
     suspend fun relinkLibraryFolder(oldTree: String, newTree: Uri): RelinkResult {
@@ -559,7 +566,7 @@ class LibraryRepository(
     }
 
     /** Sets the playlist's own cover from a picked picture. Returns false (nothing changed) if it could not be read. */
-    suspend fun setPlaylistCover(id: Long, source: android.net.Uri): Boolean {
+    suspend fun setPlaylistCover(id: Long, source: Uri): Boolean {
         val old = playlists.getPlaylist(id) ?: return false
         val name = playlistCovers.save(id, source) ?: return false
         playlists.setCover(id, name, System.currentTimeMillis())

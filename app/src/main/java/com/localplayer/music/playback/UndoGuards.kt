@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.playback
 
 /**
@@ -16,7 +23,7 @@ class QueueEpoch {
     var value = 0L
         private set
 
-    /** Call for every playlist change with the number of entries the queue has afterwards. */
+    /** Call for every playlist change with the number of entries the queue has afterward. */
     fun onPlaylistChanged(itemCountAfter: Int) {
         if (itemCountAfter > 0) value++
     }

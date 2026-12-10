@@ -1,9 +1,15 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.playback.session
 
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
-import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,7 +55,7 @@ class SessionPersistenceTest {
     // --- store ---------------------------------------------------------------------------------
 
     @Test fun savedSessionIsLoadedBack() {
-        val core = SessionStoreCore(dir(), Executor { it.run() })
+        val core = SessionStoreCore(dir(), { it.run() })
         val q = SavedQueue(1, listOf(entry(1), entry(2)))
         core.writeQueue(q)
         core.writeState(state(1, "occ-2", 1))
@@ -61,7 +67,7 @@ class SessionPersistenceTest {
     }
 
     @Test fun anEmptyQueueNeverReplacesAValidSnapshot() {
-        val core = SessionStoreCore(dir(), Executor { it.run() })
+        val core = SessionStoreCore(dir(), { it.run() })
         core.writeQueue(SavedQueue(1, listOf(entry(1))))
         core.writeQueue(SavedQueue(2, emptyList()))
         assertEquals(1L, core.load()!!.queue.generation)
@@ -69,7 +75,7 @@ class SessionPersistenceTest {
     }
 
     @Test fun invalidateRemovesTheSession() {
-        val core = SessionStoreCore(dir(), Executor { it.run() })
+        val core = SessionStoreCore(dir(), { it.run() })
         core.writeQueue(SavedQueue(1, listOf(entry(1))))
         core.writeState(state(1, "occ-1", 0))
         core.invalidate()
@@ -79,7 +85,7 @@ class SessionPersistenceTest {
     @Test fun staleWritesQueuedBeforeInvalidateCannotBringTheSessionBack() {
         // Executor that holds jobs until we release them, to model slow disk I/O.
         val held = ArrayList<Runnable>()
-        val core = SessionStoreCore(dir(), Executor { held += it })
+        val core = SessionStoreCore(dir(), { held += it })
         core.writeQueue(SavedQueue(1, listOf(entry(1))))
         core.writeState(state(1, "occ-1", 0))
         core.invalidate() // intentional clear while the writes above are still waiting
@@ -89,7 +95,7 @@ class SessionPersistenceTest {
 
     @Test fun writesRequestedAfterInvalidateAreKept() {
         val held = ArrayList<Runnable>()
-        val core = SessionStoreCore(dir(), Executor { held += it })
+        val core = SessionStoreCore(dir(), { held += it })
         core.writeQueue(SavedQueue(1, listOf(entry(1))))
         core.invalidate()
         core.writeQueue(SavedQueue(2, listOf(entry(5), entry(6))))
@@ -98,7 +104,7 @@ class SessionPersistenceTest {
     }
 
     @Test fun burstOfWritesEndsWithTheNewestOne() {
-        val core = SessionStoreCore(dir(), Executor { it.run() })
+        val core = SessionStoreCore(dir(), { it.run() })
         for (g in 1L..20L) core.writeQueue(SavedQueue(g, listOf(entry(g.toInt()))))
         assertEquals(20L, core.load()!!.queue.generation)
     }
@@ -106,7 +112,7 @@ class SessionPersistenceTest {
     @Test fun corruptFilesOnDiskAreIgnored() {
         val d = dir()
         File(d, "queue.bin").writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8, 9))
-        assertNull(SessionStoreCore(d, Executor { it.run() }).load())
+        assertNull(SessionStoreCore(d, { it.run() }).load())
     }
 
     @Test fun flushBlockingWaitsForBackgroundWrites() {
@@ -124,7 +130,7 @@ class SessionPersistenceTest {
 
     @Test fun noTempFilesAreLeftBehind() {
         val d = dir()
-        val core = SessionStoreCore(d, Executor { it.run() })
+        val core = SessionStoreCore(d, { it.run() })
         core.writeQueue(SavedQueue(1, listOf(entry(1))))
         core.writeState(state(1, "occ-1", 0))
         assertFalse(d.listFiles()!!.any { it.name.endsWith(".tmp") })
@@ -136,7 +142,7 @@ class SessionPersistenceTest {
         val d = dir()
         val log = ArrayList<String>()
         var fail = false
-        val core = SessionStoreCore(d, Executor { it.run() }, { log += it }) { target, bytes ->
+        val core = SessionStoreCore(d, { it.run() }, { log += it }) { target, bytes ->
             if (fail) throw IOException("disk full /secret/path content://media/private")
             SessionStoreCore.atomicWriteTo(d, target, bytes)
         }
@@ -154,7 +160,7 @@ class SessionPersistenceTest {
     @Test fun aLaterSuccessfulWriteClearsTheFailure() {
         val d = dir()
         var fail = true
-        val core = SessionStoreCore(d, Executor { it.run() }, {}) { target, bytes ->
+        val core = SessionStoreCore(d, { it.run() }, {}) { target, bytes ->
             if (fail) throw IOException("x") else SessionStoreCore.atomicWriteTo(d, target, bytes)
         }
         core.writeQueue(SavedQueue(1, listOf(entry(1))))
@@ -167,7 +173,7 @@ class SessionPersistenceTest {
 
     @Test fun anUnwritableDirectoryIsAFailureNotACrash() {
         val blocker = File.createTempFile("lp-blocker", ".tmp") // a FILE where the directory should be
-        val core = SessionStoreCore(File(blocker, "sub"), Executor { it.run() })
+        val core = SessionStoreCore(File(blocker, "sub"), { it.run() })
         core.writeQueue(SavedQueue(1, listOf(entry(1))))
         assertEquals(SessionStoreCore.SaveOutcome.FAILED, core.flushBlocking(1_000))
         assertNull(core.load())
@@ -175,7 +181,7 @@ class SessionPersistenceTest {
 
     @Test fun aBusyWriterIsATimeoutNotAConfirmedSave() {
         val held = ArrayList<Runnable>() // the writer never gets to run
-        val core = SessionStoreCore(dir(), Executor { held += it })
+        val core = SessionStoreCore(dir(), { held += it })
         core.writeQueue(SavedQueue(1, listOf(entry(1))))
         assertEquals(SessionStoreCore.SaveOutcome.TIMED_OUT, core.flushBlocking(50))
         assertNull(core.load()) // nothing is on disk yet
@@ -183,7 +189,7 @@ class SessionPersistenceTest {
 
     @Test fun aFailedWriteLeavesNoTempFileAndNoPartialSnapshot() {
         val d = dir()
-        val core = SessionStoreCore(d, Executor { it.run() }, {}) { target, bytes ->
+        val core = SessionStoreCore(d, { it.run() }, {}) { target, bytes ->
             // simulate a crash after a partial temp write
             File(d, target.name + ".tmp").writeBytes(bytes.copyOf(bytes.size / 2))
             throw IOException("interrupted")

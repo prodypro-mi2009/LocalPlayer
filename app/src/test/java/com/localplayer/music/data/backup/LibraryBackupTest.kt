@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.backup
 
 import org.junit.Assert.assertEquals
@@ -79,7 +86,7 @@ class LibraryBackupTest {
     private fun tmp() = File.createTempFile("lpb", "").let { it.delete(); it.mkdirs(); it }
 
     @Test fun archive_carriesLibraryAndCovers_andRejectsTampering() {
-        val settings = BackupFormat.encodeSettings(mapOf("dynamicColor" to true), "1", 1L, false, false, true)
+        val settings = BackupFormat.encodeSettings(mapOf("dynamicColor" to true), "1", 1L, hasBackground = false, hasFont = false, assetsIncluded = true)
         val libJson = LibraryBackupCodec.encode(sample(), "1", 1L)
         val cover = ByteArray(300) { it.toByte() }
         val out = ByteArrayOutputStream()

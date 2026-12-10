@@ -1,7 +1,16 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.components
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
@@ -22,13 +31,12 @@ object AppIcons {
             "M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z",
         )
     }
-    /** "Play next": a play triangle with a queue line, Material "queue_play_next" shape. */
-    val PlayNext by lazy {
-        icon(
-            "PlayNext",
-            "M21 3H3c-1.11 0-2 .89-2 2v12c0 1.1.89 2 2 2h5v2h8v-2h2v-2H3V5h18v8h2V5c0-1.11-.9-2-2-2zm-8 7V7h-2v3H8v2h3v3h2v-3h3v-2h-3zm11 8l-4.5 4.5L18 21l3-3-3-3 1.5-1.5L24 18z",
-        )
-    }
+    /** "Play next": three queue lines with an arrow pointing at the first one (drawn as strokes). */
+    val PlayNext by lazy { strokeIcon("PlayNext", "M13 6H21M13 12H21M13 18H21M2 6H7M4 9L7 6L4 3") }
+
+    /** "Play last": three queue lines with an arrow pointing at the last one (drawn as strokes). */
+    val PlayLast by lazy { strokeIcon("PlayLast", "M13 6H21M13 12H21M13 18H21M2 18H7M4 21L7 18L4 15") }
+
     val MusicNote by lazy {
         icon(
             "MusicNote",
@@ -188,6 +196,30 @@ object AppIcons {
     val DragHandle by lazy { icon("DragHandle", "M3 8h18V6H3v2zm0 5h18v-2H3v2zm0 5h18v-2H3v2z") }
     val Delete by lazy { icon("Delete", "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z") }
     val ArrowDown by lazy { icon("ArrowDown", "M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z") }
+
+    /** Line icon: the path is stroked (1.75 wide, round caps and joins) instead of filled. */
+    private fun strokeIcon(name: String, pathData: String): ImageVector {
+        val builder = ImageVector.Builder(
+            name = name,
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        )
+        try {
+            builder.addPath(
+                pathData = PathParser().parsePathString(pathData).toNodes(),
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.75f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        } catch (e: Exception) {
+            // Blank icon instead of a crash.
+        }
+        return builder.build()
+    }
 
     private fun icon(name: String, pathData: String): ImageVector {
         val builder = ImageVector.Builder(

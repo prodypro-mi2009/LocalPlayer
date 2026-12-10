@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.backup
 
 import android.content.Context
@@ -50,7 +57,7 @@ class LibraryBackupManager(
         val rows = dao.matchRows().associateBy { it.uri }
         val refs = ArrayList<TrackRef>()
         val index = HashMap<String, Int>()
-        // Songs the library does not know any more (stale rows) are left out: they could not be found again anyway.
+        // Songs the library does not know anymore (stale rows) are left out: they could not be found again anyway.
         fun idx(uri: String): Int? {
             index[uri]?.let { return it }
             val r = rows[uri] ?: return null

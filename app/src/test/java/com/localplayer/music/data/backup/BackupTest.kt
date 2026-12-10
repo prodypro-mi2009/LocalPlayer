@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.backup
 
 import org.junit.Assert.*
@@ -44,7 +51,7 @@ class BackupTest {
 
     @Test fun validation_rejectsBadTypesAndValues_andReportsUnknown() {
         val v = SettingsSchema.validate(
-            mapOf("themeMode" to "PURPLE", "dynamicColor" to "yes", "backgroundDim" to 3.0, "language" to "fr",
+            mapOf("themeMode" to "PURPLE", "dynamicColor" to "yes", "backgroundDim" to 3.0, "language" to "xx",
                 "eqCustom" to "1,2,3", "madeUp" to true, "fontChoices" to "heading=comic"),
         )
         assertTrue(v.valid.isEmpty())
@@ -74,7 +81,7 @@ class BackupTest {
     }
 
     @Test fun archive_roundTrip_withAssets() {
-        val json = BackupFormat.encodeSettings(sample, "1.0.0", 1L, true, true, true)
+        val json = BackupFormat.encodeSettings(sample, "1.0.0", 1L, hasBackground = true, hasFont = true, assetsIncluded = true)
         val bg = ByteArray(5000) { it.toByte() }; val font = ByteArray(300) { 7 }
         val bytes = archive(json, listOf(
             BackupArchive.Asset(BackupFormat.BACKGROUND_PATH) { ByteArrayInputStream(bg) },
@@ -87,7 +94,7 @@ class BackupTest {
     }
 
     @Test fun archive_withoutAssets_hasNoneExtracted() {
-        val parsed = BackupArchive.read(ByteArrayInputStream(archive(BackupFormat.encodeSettings(sample, "1", 1L, false, false, true))), tmp())
+        val parsed = BackupArchive.read(ByteArrayInputStream(archive(BackupFormat.encodeSettings(sample, "1", 1L, hasBackground = false, hasFont = false, assetsIncluded = true))), tmp())
         assertNull(parsed.background); assertNull(parsed.font)
     }
 
@@ -98,7 +105,7 @@ class BackupTest {
     }
 
     @Test fun archive_rejectsPathTraversalAndUnknownEntries() {
-        val good = archive(BackupFormat.encodeSettings(sample, "1", 1L, false, false, true))
+        val good = archive(BackupFormat.encodeSettings(sample, "1", 1L, hasBackground = false, hasFont = false, assetsIncluded = true))
         val dir = tmp()
         for (name in listOf("../evil.txt", "/etc/passwd", "assets/other.bin", "settings/../x")) {
             val bytes = zipOf(name to "x".toByteArray())
@@ -115,7 +122,7 @@ class BackupTest {
             try { BackupArchive.read(ByteArrayInputStream(bytes), dir); fail() } catch (e: BackupFormat.InvalidBackup) { }
         }
         // a flipped byte in an asset must fail its checksum
-        val json = BackupFormat.encodeSettings(sample, "1", 1L, true, false, true)
+        val json = BackupFormat.encodeSettings(sample, "1", 1L, hasBackground = true, hasFont = false, assetsIncluded = true)
         val asset = ByteArray(1000) { 1 }
         val good = archive(json, listOf(BackupArchive.Asset(BackupFormat.BACKGROUND_PATH) { ByteArrayInputStream(asset) }))
         val manifestEntry = BackupArchive.read(ByteArrayInputStream(good), dir) // sanity
@@ -128,7 +135,7 @@ class BackupTest {
     }
 
     @Test fun archive_rejectsOversizeEntry() {
-        val json = BackupFormat.encodeSettings(sample, "1", 1L, true, false, true)
+        val json = BackupFormat.encodeSettings(sample, "1", 1L, hasBackground = true, hasFont = false, assetsIncluded = true)
         val huge = ByteArray((BackupFormat.MAX_ENTRY_BYTES + 1).toInt())
         val o = ByteArrayOutputStream(); BackupArchive.write(o, json, "1", 1L, listOf(BackupArchive.Asset(BackupFormat.BACKGROUND_PATH) { ByteArrayInputStream(huge) }))
         try { BackupArchive.read(ByteArrayInputStream(o.toByteArray()), tmp()); fail() } catch (e: BackupFormat.InvalidBackup) { }

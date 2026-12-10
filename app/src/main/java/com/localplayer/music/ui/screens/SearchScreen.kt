@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.screens
 
 import com.localplayer.music.ui.components.FadingLazyColumn
@@ -40,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.localplayer.music.R
+import com.localplayer.music.data.stream.StreamRules
 import com.localplayer.music.ui.LibraryViewModel
 import com.localplayer.music.ui.components.AppIcons
 import com.localplayer.music.ui.components.ArtworkRow
@@ -58,7 +66,7 @@ private enum class SearchFilter { ARTISTS, SONGS, ALBUMS }
 
 /**
  * Local search. Layout, top to bottom, starting at the very top of the window:
- * search field, [Artists] [Song] [Album] chips, results. The search itself (FTS, Greek/accent-insensitive,
+ * search field, `Artists` `Song` `Album` chips, results. The search itself (FTS, Greek/accent-insensitive,
  * debounce) is the existing ViewModel flow; the chips only choose which of its result groups are shown.
  *
  * Layout notes (root causes of the old problems): the screen now applies the status bar inset itself
@@ -70,6 +78,11 @@ fun SearchScreen(nav: NavState, viewModel: LibraryViewModel, menu: SongMenuContr
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
     val results by viewModel.searchResults.collectAsStateWithLifecycle()
     val playerState by viewModel.playerState.collectAsStateWithLifecycle()
+    val streamsOn by viewModel.settings.streamsEnabled.collectAsStateWithLifecycle()
+    val recentStreams by viewModel.recentStreams.collectAsStateWithLifecycle()
+    // Internet radio is an opt-in feature (Settings > Audio > Playback). Only when it is on, a pasted http / https link
+    // is not a search but is offered as a live stream.
+    val streamUrl = remember(query, streamsOn) { if (streamsOn) StreamRules.parseUrl(query) else null }
     val currentId = playerState.nowPlaying?.mediaId?.toLongOrNull()
     val focus = remember { FocusRequester() }
     val unknownArtist = stringResource(R.string.unknown_artist)
@@ -149,7 +162,32 @@ fun SearchScreen(nav: NavState, viewModel: LibraryViewModel, menu: SongMenuContr
             val showAlbums = filter == null || filter == SearchFilter.ALBUMS
             val showPlaylists = filter == null
             when {
-                query.isBlank() -> EmptyState(stringResource(R.string.search_prompt))
+                streamUrl != null -> TextRow(
+                    title = stringResource(R.string.stream_play),
+                    subtitle = streamUrl,
+                    onClick = { viewModel.playStream(streamUrl) },
+                )
+                query.isBlank() && streamsOn && recentStreams.isNotEmpty() -> FadingLazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = barPadding(extra = 8.dp),
+                ) {
+                    item(key = "h-recent-streams") { SectionHeader(stringResource(R.string.stream_recent)) }
+                    items(recentStreams, key = { "rs-$it" }) { url ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                TextRow(
+                                    title = StreamRules.hostOf(url) ?: url,
+                                    subtitle = url,
+                                    onClick = { viewModel.playStream(url) },
+                                )
+                            }
+                            IconButton(onClick = { viewModel.forgetStream(url) }, modifier = Modifier.size(48.dp)) {
+                                Icon(AppIcons.Close, contentDescription = stringResource(R.string.stream_forget))
+                            }
+                        }
+                    }
+                }
+                query.isBlank() -> EmptyState(stringResource(if (streamsOn) R.string.search_prompt_streams else R.string.search_prompt))
                 found == null -> Unit
                 found.isEmpty -> EmptyState(stringResource(R.string.empty_search))
                 else -> FadingLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = barPadding(extra = 8.dp)) {
@@ -160,7 +198,7 @@ fun SearchScreen(nav: NavState, viewModel: LibraryViewModel, menu: SongMenuContr
                             TrackRow(
                                 song = song,
                                 isCurrent = song.id == currentId,
-                                onClick = { viewModel.playFrom(found.songs, index) },
+                                onClick = { viewModel.playNowKeepQueue(song) },
                                 actions = menu.actionsFor(song),
                             )
                         }
@@ -210,8 +248,8 @@ private fun toggled(current: SearchFilter?, tapped: SearchFilter): String? =
     if (current == tapped) null else tapped.name
 
 /** A search filter in the same pill style as Play / Shuffle: filled when selected, tonal when not. */
-@androidx.compose.runtime.Composable
-private fun FilterPill(selected: Boolean, onClick: () -> Unit, label: @androidx.compose.runtime.Composable () -> Unit) {
+@Composable
+private fun FilterPill(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit) {
     val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp)
     if (selected) {
         androidx.compose.material3.Button(onClick = onClick, contentPadding = pad) { label() }

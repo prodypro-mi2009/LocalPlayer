@@ -1,10 +1,42 @@
 # LocalPlayer baseline profile (hand-written, wildcard form).
 #
-# H = hot, S = startup, P = post-startup. Marking all app code lets ART precompile it at install time
-# (speed-profile) instead of interpreting/JIT-ing it on first launch. The app is small (~25k lines), so
-# compiling all of it costs little. Library code (Compose, Media3, Room ...) comes with its own profiles,
-# which the build merges in automatically.
+# H = hot, S = startup, P = post-startup. ART precompiles whatever is listed here at install time
+# (speed-profile) instead of interpreting/JIT-ing it on first launch. The app is small, so compiling
+# all of it costs little. Library code (Compose, Media3, Room ...) ships its own profiles, which the
+# build merges in automatically.
+#
+# Layout (2.1.12): everything is hot and post-startup (HPL) so scrolling, Now Playing and settings are
+# precompiled; only the real cold-start path is also marked startup (S) so ART lays it out together
+# and compiles it first. Marking the whole app as startup (the old rule) dilutes that ordering.
 #
 # If the build ever fails on this file, delete it: the app works exactly as before, only startup is slower.
+
+# Classes: the whole app.
 Lcom/localplayer/music/**;
-HSPLcom/localplayer/music/**;->**(**)**
+
+# Hot + post-startup: all app methods.
+HPLcom/localplayer/music/**;->**(**)**
+
+# Startup path: process, activity, root UI, theme, navigation, settings, Home, mini player.
+HSPLcom/localplayer/music/LocalPlayerApp;->**(**)**
+HSPLcom/localplayer/music/AppContainer;->**(**)**
+HSPLcom/localplayer/music/MainActivity;->**(**)**
+HSPLcom/localplayer/music/ui/AppRoot*;->**(**)**
+HSPLcom/localplayer/music/ui/LibraryViewModel*;->**(**)**
+HSPLcom/localplayer/music/ui/theme/**;->**(**)**
+HSPLcom/localplayer/music/ui/nav/**;->**(**)**
+HSPLcom/localplayer/music/ui/components/**;->**(**)**
+HSPLcom/localplayer/music/ui/screens/HomeScreen*;->**(**)**
+HSPLcom/localplayer/music/ui/player/MiniPlayer*;->**(**)**
+HSPLcom/localplayer/music/ui/player/PlayerSheetState*;->**(**)**
+HSPLcom/localplayer/music/ui/player/PlaybackPosition*;->**(**)**
+HSPLcom/localplayer/music/ui/welcome/WelcomeRules*;->**(**)**
+HSPLcom/localplayer/music/playback/PlayerConnection*;->**(**)**
+HSPLcom/localplayer/music/playback/PlaybackService*;->**(**)**
+HSPLcom/localplayer/music/playback/MediaItemFactory*;->**(**)**
+HSPLcom/localplayer/music/playback/ControllerLifecycle*;->**(**)**
+HSPLcom/localplayer/music/data/AppSettings*;->**(**)**
+HSPLcom/localplayer/music/data/library/**;->**(**)**
+HSPLcom/localplayer/music/data/db/**;->**(**)**
+HSPLcom/localplayer/music/data/artwork/**;->**(**)**
+HSPLcom/localplayer/music/util/**;->**(**)**

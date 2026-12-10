@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.screens
 
 import androidx.core.net.toUri
@@ -52,7 +59,6 @@ import com.localplayer.music.LocalPlayerApp
 import com.localplayer.music.R
 import com.localplayer.music.data.AppLanguage
 import com.localplayer.music.data.AppSettings
-import com.localplayer.music.data.ThemeMode
 import androidx.compose.ui.semantics.semantics
 import com.localplayer.music.data.mix.MixSettings
 import com.localplayer.music.data.mix.MixStrategy
@@ -110,38 +116,16 @@ private fun RadioLine(label: String, selected: Boolean, enabled: Boolean = true,
 fun AppearanceSettingsScreen(nav: NavState, viewModel: LibraryViewModel) = SettingsHub(
     R.string.settings_appearance, nav,
     listOf(
-        SettingsEntry(R.string.settings_theme, R.string.settings_card_theme, AppIcons.Brightness, Color(0xFFB0722A)) { nav.push(Screen.SettingsTheme) },
+        SettingsEntry(R.string.settings_theme_background, R.string.settings_card_theme, AppIcons.Brightness, Color(0xFFB0722A)) { nav.push(Screen.SettingsTheme) },
+        SettingsEntry(R.string.settings_np_screen, R.string.settings_colors_summary, AppIcons.Play, Color(0xFF5A6FA8)) { nav.push(Screen.SettingsNowPlaying) },
         SettingsEntry(R.string.settings_colors, R.string.settings_colors_summary, AppIcons.Palette, Color(0xFF8A4F6B)) { nav.push(Screen.Colors) },
         SettingsEntry(R.string.settings_fonts, R.string.settings_fonts_summary, AppIcons.TextFields, Color(0xFF3F7A7A)) { nav.push(Screen.Fonts) },
     ),
 )
 
-/** Appearance > Theme: light, dark or follow the system. */
+/** Appearance > Theme and background (one screen: light / dark, pure black / white, cover background, background picture). */
 @Composable
-fun ThemeSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
-    val themeMode by viewModel.settings.themeMode.collectAsStateWithLifecycle()
-    val pure by viewModel.settings.pureMode.collectAsStateWithLifecycle()
-    SettingsScaffold(title = stringResource(R.string.settings_theme), onBack = { nav.pop() }) {
-        SettingsGroup(note = if (pure.isOn) stringResource(R.string.theme_forced_by_pure) else null) {
-            ThemeMode.entries.forEach { mode ->
-                item {
-                    SettingsRadioRow(
-                        title = stringResource(
-                            when (mode) {
-                                ThemeMode.SYSTEM -> R.string.theme_system
-                                ThemeMode.LIGHT -> R.string.theme_light
-                                ThemeMode.DARK -> R.string.theme_dark
-                            },
-                        ),
-                        selected = themeMode == mode,
-                        enabled = !pure.isOn,
-                        onClick = { viewModel.setThemeMode(mode) },
-                    )
-                }
-            }
-        }
-    }
-}
+fun ThemeSettingsScreen(nav: NavState, viewModel: LibraryViewModel) = ThemeBackgroundScreen(nav, viewModel)
 
 // ------------------------------------------------------------------ Language
 
@@ -154,7 +138,7 @@ fun LanguageSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
             AppLanguage.entries.forEach { option ->
                 item {
                     // Each language is always shown in its own language.
-                    SettingsRadioRow(if (option == AppLanguage.ENGLISH) "English" else "Ελληνικά", language == option, {
+                    SettingsRadioRow(option.nativeName, language == option, {
                         if (language != option) {
                             viewModel.setLanguage(option)
                             // Resources are resolved per activity context: recreate to apply immediately.
@@ -170,15 +154,62 @@ fun LanguageSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
 // ------------------------------------------------------------------ Library
 
 @Composable
-fun LibrarySettingsScreen(nav: NavState, viewModel: LibraryViewModel) = SettingsHub(
-    R.string.settings_library, nav,
-    listOf(
-        SettingsEntry(R.string.settings_scan, R.string.settings_card_scan, AppIcons.Refresh, Color(0xFF0B5C80)) { nav.push(Screen.SettingsScan) },
-        SettingsEntry(R.string.library_folders, R.string.library_folders_summary, AppIcons.Folder, Color(0xFF2F6B4A)) { nav.push(Screen.LibraryFolders) },
-        SettingsEntry(R.string.hidden_songs, R.string.settings_card_hidden, AppIcons.VisibilityOff, Color(0xFF5E4B7A)) { nav.push(Screen.HiddenSongs) },
-        SettingsEntry(R.string.duplicates_title, R.string.duplicates_card, AppIcons.ContentCopy, Color(0xFF8A5A1F)) { nav.push(Screen.Duplicates) },
-    ),
-)
+fun LibrarySettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
+    var orderDialog by remember { mutableStateOf(false) }
+    SettingsHub(
+        R.string.settings_library, nav,
+        listOf(
+            SettingsEntry(R.string.settings_scan, R.string.settings_card_scan, AppIcons.Refresh, Color(0xFF0B5C80)) { nav.push(Screen.SettingsScan) },
+            SettingsEntry(R.string.library_folders, R.string.library_folders_summary, AppIcons.Folder, Color(0xFF2F6B4A)) { nav.push(Screen.LibraryFolders) },
+            SettingsEntry(R.string.hidden_songs, R.string.settings_card_hidden, AppIcons.VisibilityOff, Color(0xFF5E4B7A)) { nav.push(Screen.HiddenSongs) },
+            SettingsEntry(R.string.duplicates_title, R.string.duplicates_card, AppIcons.ContentCopy, Color(0xFF8A5A1F)) { nav.push(Screen.Duplicates) },
+            SettingsEntry(R.string.playlist_order_title, R.string.playlist_order_card, AppIcons.Add, Color(0xFF7A4B3F)) { orderDialog = true },
+        ),
+    )
+    if (orderDialog) PlaylistOrderDialog(viewModel) { orderDialog = false }
+}
+
+/** Own order of the playlists shown in "Add to playlist": an on/off switch and one row per playlist with up / down. */
+@Composable
+private fun PlaylistOrderDialog(viewModel: LibraryViewModel, onDismiss: () -> Unit) {
+    val enabled by viewModel.settings.playlistCustomOrder.collectAsStateWithLifecycle()
+    val saved by viewModel.settings.playlistOrder.collectAsStateWithLifecycle()
+    val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+    val ordered = com.localplayer.music.data.PlaylistOrder.apply(playlists.orEmpty(), saved) { it.id }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.playlist_order_title)) },
+        text = {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.playlist_order_switch), modifier = Modifier.weight(1f))
+                    Switch(checked = enabled, onCheckedChange = { viewModel.settings.setPlaylistCustomOrder(it) })
+                }
+                Text(
+                    stringResource(R.string.playlist_order_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                    ordered.forEachIndexed { i, p ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Text(p.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            androidx.compose.material3.IconButton(
+                                enabled = enabled && i > 0,
+                                onClick = { viewModel.settings.setPlaylistOrder(com.localplayer.music.data.PlaylistOrder.move(ordered, i, -1).map { it.id }) },
+                            ) { Icon(AppIcons.ArrowUp, contentDescription = stringResource(R.string.playlist_order_up)) }
+                            androidx.compose.material3.IconButton(
+                                enabled = enabled && i < ordered.lastIndex,
+                                onClick = { viewModel.settings.setPlaylistOrder(com.localplayer.music.data.PlaylistOrder.move(ordered, i, 1).map { it.id }) },
+                            ) { Icon(AppIcons.ArrowDown, contentDescription = stringResource(R.string.playlist_order_down)) }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.done_editing_order)) } },
+    )
+}
 
 /** Library > Scanning: how many songs were found, rescan, and the scanner type. */
 @Composable
@@ -226,6 +257,8 @@ fun TabOrderSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
     val tabOrder = remember(tabOrderRaw) { TabOrder.parse(tabOrderRaw) }
     // What is drawn: follows the saved order, but a drop is shown at once (no flicker while the setting round-trips).
     var shown by remember(tabOrder) { mutableStateOf(tabOrder) }
+    val hiddenRaw by viewModel.settings.hiddenTabs.collectAsStateWithLifecycle()
+    val hidden = TabOrder.parseHidden(hiddenRaw)
     val density = androidx.compose.ui.platform.LocalDensity.current
     val rowHeight = 64.dp
     val gap = 8.dp
@@ -264,7 +297,7 @@ fun TabOrderSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
         }
     }
 
-    SettingsScaffold(title = stringResource(R.string.settings_tab_order), onBack = { nav.pop() }) {
+    SettingsScaffold(title = stringResource(R.string.settings_tab_order), onBack = { nav.pop() }, infoTexts = listOf(stringResource(R.string.settings_tab_order_note_drag))) {
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             shown.forEachIndexed { index, tab ->
                 // A new composition when a card changes place, so its slide state starts at rest in the new slot.
@@ -273,8 +306,8 @@ fun TabOrderSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
                     val isDragged = index == dragging
                     val shift = when {
                         dragging < 0 || isDragged -> 0f
-                        dragging < index && index <= target -> -pitch
-                        target <= index && index < dragging -> pitch
+                        index in (dragging + 1)..target -> -pitch
+                        index in target until dragging -> pitch
                         else -> 0f
                     }
                     val slide by androidx.compose.animation.core.animateFloatAsState(
@@ -314,6 +347,15 @@ fun TabOrderSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
                         Row(Modifier.fillMaxSize().padding(start = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("${index + 1}.", modifier = Modifier.width(32.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                            // Remove / bring back the tab (it is only hidden; the last visible tab cannot be removed).
+                            val isShown = tab !in hidden
+                            Switch(
+                                checked = isShown,
+                                enabled = !isShown || shown.count { it !in hidden } > 1,
+                                onCheckedChange = { on ->
+                                    viewModel.settings.setHiddenTabs(TabOrder.serializeHidden(if (on) hidden - tab else hidden + tab))
+                                },
+                            )
                             // Three-line handle, 56 dp touch target: the drag starts here.
                             Box(
                                 Modifier
@@ -342,8 +384,8 @@ fun TabOrderSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
                 }
             }
         }
-        SettingsGroup(note = stringResource(R.string.settings_tab_order_note_drag)) {
-            item { SettingsLinkRow(stringResource(R.string.settings_tab_order_reset), onClick = { viewModel.resetTabOrder() }, enabled = tabOrderRaw != null) }
+        SettingsGroup {
+            item { SettingsLinkRow(stringResource(R.string.settings_tab_order_reset), onClick = { viewModel.resetTabOrder(); viewModel.settings.setHiddenTabs("") }, enabled = tabOrderRaw != null || hidden.isNotEmpty()) }
         }
     }
 }
@@ -354,6 +396,7 @@ fun GesturesSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
     // Song-row gestures. With swipe off the gesture does nothing; the queue button is the alternative.
     val swipeOn by viewModel.settings.swipeActionsEnabled.collectAsStateWithLifecycle()
     val queueButtonOn by viewModel.settings.queueButtonEnabled.collectAsStateWithLifecycle()
+    val queueNext by viewModel.settings.queueButtonPlayNext.collectAsStateWithLifecycle()
     SettingsScaffold(title = stringResource(R.string.settings_gestures), onBack = { nav.pop() }) {
         SettingsGroup {
             item {
@@ -367,6 +410,12 @@ fun GesturesSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
                     stringResource(R.string.settings_queue_button), queueButtonOn && !swipeOn, viewModel.settings::setQueueButtonEnabled,
                     note = stringResource(R.string.settings_queue_button_note), enabled = !swipeOn,
                 )
+            }
+        }
+        if (queueButtonOn && !swipeOn) {
+            SettingsGroup(title = stringResource(R.string.queue_button_mode_title), note = stringResource(R.string.queue_button_mode_note)) {
+                item { SettingsRadioRow(stringResource(R.string.play_next), queueNext, { viewModel.settings.setQueueButtonPlayNext(true) }) }
+                item { SettingsRadioRow(stringResource(R.string.queue_button_play_last), !queueNext, { viewModel.settings.setQueueButtonPlayNext(false) }) }
             }
         }
     }
@@ -674,9 +723,31 @@ fun AboutSettingsScreen(nav: NavState, container: com.localplayer.music.AppConta
     val repoUrl = remember(context) { com.localplayer.music.data.update.AppInfo.repoUrl(context) }
     val known = remember { update.knownNewer() }
 
+    var showLicenses by remember { mutableStateOf(false) }
+    var showAndroidNotice by remember { mutableStateOf(false) }
+    if (showAndroidNotice) com.localplayer.music.ui.components.AndroidOpenNoticeDialog(onDismiss = { showAndroidNotice = false })
+    if (showLicenses) LicensesDialog(onDismiss = { showLicenses = false }, onOpenGpl = { openWebPage(context, "https://www.gnu.org/licenses/gpl-3.0.html") })
+
+    // Read here, in the composable body: the group's lambda below is a plain row builder, not a composable scope.
+    val integrity = remember(context) { com.localplayer.music.util.IntegrityGuard.status(context) }
+
     SettingsScaffold(title = stringResource(R.string.settings_about), onBack = { nav.pop() }) {
         SettingsGroup(note = if (repoUrl == null) stringResource(R.string.about_github_unset) else null) {
             item { SettingsCustomRow { Text(stringResource(R.string.version_label, version), style = MaterialTheme.typography.bodyLarge) } }
+            if (integrity != com.localplayer.music.util.IntegrityGuard.Status.UNKNOWN) {
+                item {
+                    SettingsCustomRow {
+                        Text(
+                            stringResource(
+                                if (integrity == com.localplayer.music.util.IntegrityGuard.Status.OFFICIAL) R.string.about_signature_official
+                                else R.string.about_signature_unofficial,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
             if (repoUrl != null) {
                 item {
                     SettingsLinkRow(
@@ -684,6 +755,54 @@ fun AboutSettingsScreen(nav: NavState, container: com.localplayer.music.AppConta
                         summary = repoUrl.removePrefix("https://"),
                         onClick = { openWebPage(context, repoUrl) },
                     )
+                }
+            }
+            item {
+                SettingsLinkRow(
+                    title = stringResource(R.string.about_licenses),
+                    summary = "GPL-3.0",
+                    onClick = { showLicenses = true },
+                )
+            }
+            item { SettingsLinkRow(title = stringResource(R.string.android_notice_row), onClick = { showAndroidNotice = true }) }
+        }
+        val feedbackSubject = stringResource(R.string.about_feedback_subject, version)
+        SettingsGroup(title = stringResource(R.string.about_feedback_title), note = stringResource(R.string.about_feedback_note)) {
+            item {
+                SettingsLinkRow(
+                    title = stringResource(R.string.about_feedback_email),
+                    summary = FEEDBACK_EMAIL,
+                    onClick = { sendFeedbackMail(context, FEEDBACK_EMAIL, feedbackSubject) },
+                )
+            }
+            if (repoUrl != null) {
+                item {
+                    SettingsLinkRow(
+                        title = stringResource(R.string.about_issues),
+                        summary = repoUrl.removePrefix("https://") + "/issues",
+                        onClick = { openWebPage(context, "$repoUrl/issues") },
+                    )
+                }
+            }
+        }
+        SettingsGroup {
+            item {
+                SettingsCustomRow {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.about_thanks_title), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.about_thanks_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            "prodypro-mi2009",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.End,
+                        )
+                    }
                 }
             }
         }
@@ -709,7 +828,88 @@ fun AboutSettingsScreen(nav: NavState, container: com.localplayer.music.AppConta
                 }
             }
         }
+        if (com.localplayer.music.data.update.BetaReturn.isBeta(version)) BackToStableGroup(nav, update, context)
         CrashReportsSection()
+    }
+}
+
+/** Shown only on a Beta build: look for the stable release and, when Android cannot install it over the beta, guide a reinstall. */
+@Composable
+private fun BackToStableGroup(nav: NavState, update: com.localplayer.music.ui.UpdateViewModel, context: android.content.Context) {
+    val stable by update.stable.collectAsStateWithLifecycle()
+    SettingsGroup(title = stringResource(R.string.stable_title), note = stringResource(R.string.stable_note)) {
+        item {
+            SettingsCustomRow {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = update::returnToStable,
+                        enabled = stable !is com.localplayer.music.ui.StableUi.Checking,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.stable_button)) }
+                    when (val s = stable) {
+                        com.localplayer.music.ui.StableUi.Idle -> Unit
+                        com.localplayer.music.ui.StableUi.Checking -> Text(stringResource(R.string.update_checking))
+                        is com.localplayer.music.ui.StableUi.Problem -> UpdateStatus(s.status, update, context)
+                        is com.localplayer.music.ui.StableUi.TryDirect -> {
+                            Text(stringResource(R.string.stable_direct_title, s.release.tag), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.stable_direct_note), style = MaterialTheme.typography.bodyMedium)
+                            if (s.failed) Text(stringResource(R.string.stable_direct_failed), color = MaterialTheme.colorScheme.error)
+                            Button(onClick = { update.tryDirectInstall(s.release) }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.stable_direct_button))
+                            }
+                            OutlinedButton(onClick = { update.showReinstallGuide(s.release) }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.stable_direct_skip))
+                            }
+                        }
+                        is com.localplayer.music.ui.StableUi.Trying -> {
+                            Text(stringResource(R.string.stable_direct_downloading))
+                            androidx.compose.material3.LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth())
+                        }
+                        is com.localplayer.music.ui.StableUi.DirectReady -> {
+                            Text(stringResource(R.string.stable_direct_ready, s.apkCode, s.installedCode), style = MaterialTheme.typography.bodyMedium)
+                            Button(onClick = { installApk(context, s.file) }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.stable_direct_install))
+                            }
+                            OutlinedButton(onClick = { update.showReinstallGuide(s.release) }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.stable_direct_skip))
+                            }
+                        }
+                        is com.localplayer.music.ui.StableUi.Reinstall -> {
+                            if (s.apkCode > 0) {
+                                Text(
+                                    stringResource(R.string.stable_direct_refused, s.apkCode, s.installedCode),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                            Text(stringResource(R.string.stable_reinstall_title, s.release.tag), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.stable_reinstall_why), style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.stable_reinstall_steps), style = MaterialTheme.typography.bodyMedium)
+                            Button(onClick = { nav.push(Screen.SettingsBackup) }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.stable_step_backup))
+                            }
+                            OutlinedButton(onClick = { openWebPage(context, s.release.pageUrl) }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.stable_step_download))
+                            }
+                            OutlinedButton(onClick = { uninstallSelf(context) }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.stable_step_uninstall))
+                            }
+                            Text(stringResource(R.string.stable_reinstall_warn), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Opens Android's own "uninstall this app?" dialog; the user confirms there. */
+private fun uninstallSelf(context: android.content.Context) {
+    try {
+        val uri = "package:${context.packageName}".toUri()
+        context.startActivity(android.content.Intent(android.content.Intent.ACTION_DELETE, uri).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: Exception) {
+        // No uninstall screen available: the user can uninstall from Android settings.
     }
 }
 
@@ -743,7 +943,7 @@ private fun CrashReportsSection() {
                                 .putExtra(android.content.Intent.EXTRA_TEXT, saved.takeLast(60_000))
                             runCatching { context.startActivity(android.content.Intent.createChooser(send, null)) }
                         }) { Text(stringResource(R.string.crash_reports_share)) }
-                        androidx.compose.material3.OutlinedButton(onClick = {
+                        OutlinedButton(onClick = {
                             com.localplayer.music.util.CrashReports.clear(context)
                             report = null
                         }) { Text(stringResource(R.string.crash_reports_clear)) }
@@ -803,10 +1003,23 @@ private fun UpdateStatus(
             Button(onClick = { installApk(context, ui.file) }) { Text(stringResource(R.string.update_install)) }
             Text(stringResource(R.string.update_install_note), style = MaterialTheme.typography.bodySmall)
         }
+        is com.localplayer.music.ui.UpdateUi.Refused ->
+            Text(stringResource(R.string.update_refused, ui.apkCode, ui.installedCode), color = err)
         is com.localplayer.music.ui.UpdateUi.DownloadFailed -> {
             Text(stringResource(if (ui.corrupt) R.string.update_corrupt else R.string.update_download_failed), color = err)
             OutlinedButton(onClick = { update.backToAvailable(ui.release) }) { Text(stringResource(R.string.ls_retry)) }
         }
+    }
+}
+
+private const val FEEDBACK_EMAIL = "localplayer2026@gmail.com"
+
+private fun sendFeedbackMail(context: android.content.Context, address: String, subject: String) {
+    try {
+        val uri = "mailto:$address?subject=${android.net.Uri.encode(subject)}".toUri()
+        context.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, uri))
+    } catch (e: Exception) {
+        android.widget.Toast.makeText(context, address, android.widget.Toast.LENGTH_LONG).show()
     }
 }
 
@@ -864,4 +1077,42 @@ private fun GestureSwitchRow(title: Int, note: Int, checked: Boolean, enabled: B
         }
         Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
+}
+
+/** Components LocalPlayer uses and their licences (name, licence). */
+private val OpenSourceNotices = listOf(
+    "LocalPlayer \u00A9 2026 prodypro-mi2009" to "GNU GPL v3.0",
+    "youtubedl-android (JunkFood02, yausername)" to "GNU GPL v3.0",
+    "yt-dlp" to "Unlicense",
+    "FFmpeg (through youtubedl-android)" to "GPL",
+    "Python (bundled by youtubedl-android)" to "PSF License",
+    "QuickJS (bundled by youtubedl-android)" to "MIT",
+    "jaudiotagger (Adonai fork)" to "LGPL 2.1",
+    "ZXing" to "Apache License 2.0",
+    "AndroidX: Activity, Lifecycle, Compose, Material 3, Room, Media3, Profile Installer" to "Apache License 2.0",
+    "Kotlin, kotlinx.coroutines, kotlinx.serialization" to "Apache License 2.0",
+    "Google Play services (code scanner)" to "Google terms of service",
+    "Doto font" to "SIL Open Font License 1.1",
+)
+
+/** Settings > About > Open-source licenses. */
+@Composable
+private fun LicensesDialog(onDismiss: () -> Unit, onOpenGpl: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.about_licenses)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.about_licenses_intro), style = MaterialTheme.typography.bodyMedium)
+                OpenSourceNotices.forEach { (name, license) ->
+                    Column {
+                        Text(name, style = MaterialTheme.typography.bodyMedium)
+                        Text(license, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onOpenGpl) { Text(stringResource(R.string.about_licenses_gpl)) } },
+    )
 }

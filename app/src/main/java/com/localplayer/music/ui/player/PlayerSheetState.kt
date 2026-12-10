@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.player
 
 import androidx.compose.animation.core.Animatable
@@ -171,7 +178,7 @@ class PlayerSheetState(
 }
 
 /**
- * Creates the shared sheet state. The extent is the window height, so "closed" is always completely off screen.
+ * Creates the shared sheet state. The extent is the window height, so "closed" is always completely off-screen.
  * If the extent changes (rotation) a new state keeps the current open / closed target and re-snaps.
  */
 // The configuration height stays as a floor: the window size can still read 0 on the very first frame.

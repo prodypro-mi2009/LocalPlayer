@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.nav
 
 /** Every screen of the app. Detail screens carry just enough to reload their data. */
@@ -44,6 +51,8 @@ sealed interface Screen {
     data object SettingsLyrics : Screen
     data object SettingsYourMix : Screen
     data object SettingsAbout : Screen
+    /** First-run / after-update guide to where things are. */
+    data object Welcome : Screen
     data object SettingsBackup : Screen
     data object SettingsAudio : Screen
     data object SettingsWidgets : Screen
@@ -61,6 +70,8 @@ sealed interface Screen {
     data object SettingsActionRow : Screen
     data object SettingsScan : Screen
     data object SettingsTheme : Screen
+    /** Appearance > Now Playing (cover, player buttons, action buttons, progress bar, layout). */
+    data object SettingsNowPlaying : Screen
     data object SettingsEqualizer : Screen
     data object SettingsPlayback : Screen
     data object SettingsReplayGain : Screen
@@ -111,6 +122,7 @@ fun Screen.encode(): String = when (this) {
     Screen.SettingsLyrics -> "set-lyrics"
     Screen.SettingsYourMix -> "set-yourmix"
     Screen.SettingsAbout -> "set-about"
+    Screen.Welcome -> "welcome"
     Screen.SettingsBackup -> "set-backup"
     Screen.SettingsAudio -> "set-audio"
     Screen.SettingsWidgets -> "set-widgets"
@@ -124,6 +136,7 @@ fun Screen.encode(): String = when (this) {
     Screen.SettingsActionRow -> "set-actionrow"
     Screen.SettingsScan -> "set-scan"
     Screen.SettingsTheme -> "set-theme"
+    Screen.SettingsNowPlaying -> "set-nowplaying"
     Screen.SettingsEqualizer -> "set-eq"
     Screen.SettingsPlayback -> "set-playback"
     Screen.SettingsReplayGain -> "set-rg"
@@ -169,6 +182,7 @@ fun decodeScreen(text: String): Screen {
             "set-lyrics" -> Screen.SettingsLyrics
             "set-yourmix" -> Screen.SettingsYourMix
             "set-about" -> Screen.SettingsAbout
+            "welcome" -> Screen.Welcome
             "set-backup" -> Screen.SettingsBackup
             "set-audio" -> Screen.SettingsAudio
             "set-widgets" -> Screen.SettingsWidgets
@@ -182,6 +196,7 @@ fun decodeScreen(text: String): Screen {
             "set-actionrow" -> Screen.SettingsActionRow
             "set-scan" -> Screen.SettingsScan
             "set-theme" -> Screen.SettingsTheme
+            "set-nowplaying" -> Screen.SettingsNowPlaying
             "set-eq" -> Screen.SettingsEqualizer
             "set-playback" -> Screen.SettingsPlayback
             "set-rg" -> Screen.SettingsReplayGain

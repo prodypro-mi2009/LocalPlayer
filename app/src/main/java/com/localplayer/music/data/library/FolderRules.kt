@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.library
 
 /**
@@ -20,7 +27,7 @@ object FolderOverview {
     /**
      * [counts]: folder key -> songs in it. [excluded]: the folder keys the user excluded.
      * An excluded folder also excludes everything below it; a subfolder of an excluded folder is shown as
-     * excluded "by" its parent (it cannot be switched on on its own). Excluded folders that currently hold no
+     * excluded "by" its parent (it cannot be switched on by itself). Excluded folders that currently hold no
      * indexed songs are still listed so the user can switch them back on.
      */
     fun build(counts: Map<String, Int>, excluded: Set<String>): List<FolderEntry> {

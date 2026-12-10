@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.jam
 
 import java.io.IOException
@@ -29,7 +36,7 @@ class JamGuest(private val invite: JamInvite, private val deviceId: String) {
 
     sealed interface StateResult {
         data class Ok(val state: JamState) : StateResult
-        /** The host does not know this guest any more (removed, or the session ended). */
+        /** The host does not know this guest anymore (removed, or the session ended). */
         data object Removed : StateResult
         data object Unreachable : StateResult
     }
@@ -169,7 +176,7 @@ class JamGuest(private val invite: JamInvite, private val deviceId: String) {
     sealed interface DownloadResult {
         data object Done : DownloadResult
 
-        /** The host does not have this song any more (it left the queue). */
+        /** The host does not have this song anymore (it left the queue). */
         data object Gone : DownloadResult
 
         data object Failed : DownloadResult

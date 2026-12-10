@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.playback
 
 import android.os.Handler
@@ -38,14 +45,14 @@ class HistoryRecorder(
 
     override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
         handler.removeCallbacks(threshold)
-        currentUri = mediaItem?.takeIf { MediaItemFactory.addedBy(it) == null }?.localConfiguration?.uri?.toString()
+        currentUri = mediaItem?.takeIf { MediaItemFactory.libraryUri(it) != null }?.localConfiguration?.uri?.toString()
         playedMs = 0L
         recorded = false
         if (player.isPlaying) startTimer()
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
-        if (currentUri == null) currentUri = player.currentMediaItem?.takeIf { MediaItemFactory.addedBy(it) == null }?.localConfiguration?.uri?.toString()
+        if (currentUri == null) currentUri = player.currentMediaItem?.takeIf { MediaItemFactory.libraryUri(it) != null }?.localConfiguration?.uri?.toString()
         if (isPlaying) startTimer() else pauseTimer()
     }
 
@@ -66,7 +73,7 @@ class HistoryRecorder(
 
     private fun requiredMs(): Long {
         val duration = player.duration
-        return if (duration > 0 && duration < 60_000L) duration / 2 else MIN_PLAY_MS
+        return if (duration in 1L until 60_000L) duration / 2 else MIN_PLAY_MS
     }
 
     private fun onThresholdReached() {

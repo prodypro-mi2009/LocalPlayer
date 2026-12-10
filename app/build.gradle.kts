@@ -34,8 +34,8 @@ android {
         applicationId = "com.localplayer.music"
         minSdk = 26
         targetSdk = 36
-        versionCode = 167
-        versionName = "2.0.0"
+        versionCode = 170
+        versionName = "2.1.0"
 
         // ARM64 first. There is no native code in this app yet, so this only
         // guarantees that no unneeded architectures are ever packaged.

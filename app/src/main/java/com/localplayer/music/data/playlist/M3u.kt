@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.playlist
 
 import kotlin.math.abs
@@ -107,7 +114,7 @@ class M3uMatcher(current: List<M3uCandidate>) {
     private fun pick(list: List<M3uCandidate>, seconds: Int): String? {
         if (list.size == 1) return list[0].uri
         if (list.isEmpty() || seconds <= 0) return null
-        return list.filter { it.durationMs > 0 && abs(it.durationMs - seconds * 1000L) <= 2_000 }.singleOrNull()?.uri
+        return list.singleOrNull { it.durationMs > 0 && abs(it.durationMs - seconds * 1000L) <= 2_000 }?.uri
     }
 
     private fun norm(s: String?): String? =

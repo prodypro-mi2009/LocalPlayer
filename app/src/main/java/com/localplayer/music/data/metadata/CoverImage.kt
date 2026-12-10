@@ -1,5 +1,14 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.metadata
 
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -41,10 +50,10 @@ object CoverImage {
             val scale = min(1f, MAX_EDGE / max(decoded.width, decoded.height).toFloat())
             val width = max(1, (decoded.width * scale).roundToInt())
             val height = max(1, (decoded.height * scale).roundToInt())
-            val scaled = if (scale < 1f) Bitmap.createScaledBitmap(decoded, width, height, true) else decoded
+            val scaled = if (scale < 1f) decoded.scale(width, height) else decoded
 
             val flat = if (scaled.hasAlpha()) {
-                Bitmap.createBitmap(scaled.width, scaled.height, Bitmap.Config.ARGB_8888).also {
+                createBitmap(scaled.width, scaled.height).also {
                     Canvas(it).apply {
                         drawColor(Color.WHITE)
                         drawBitmap(scaled, 0f, 0f, null)

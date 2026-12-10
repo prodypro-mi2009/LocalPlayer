@@ -1,5 +1,13 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.artwork
 
+import androidx.core.graphics.scale
 import android.graphics.Bitmap
 
 /**
@@ -28,7 +36,7 @@ object ArtworkBlur {
     /** The few most recent blurred backgrounds (each is only 40x40 pixels). */
     private val cache = android.util.LruCache<String, Bitmap>(6)
 
-    fun cached(key: String): Bitmap? = cache.get(key)
+    fun cached(key: String): Bitmap? = cache[key]
 
     // The last whole-app background, kept in one tiny file so it can be shown at once after a cold start.
     @Volatile private var lastSavedKey: String? = null
@@ -69,7 +77,7 @@ object ArtworkBlur {
     }
 
     fun blurredSmall(source: Bitmap, level: Int = TEXTURE_LEVEL): Bitmap? = try {
-        val small = Bitmap.createScaledBitmap(source, SIZE, SIZE, true)
+        val small = source.scale(SIZE, SIZE)
         val pixels = IntArray(SIZE * SIZE)
         small.getPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE)
         if (small !== source) small.recycle()
@@ -126,7 +134,7 @@ object BoxBlur {
     }
 }
 
-/** Plain-JVM saturation change over ARGB int pixels: every channel moves away from the pixel's grey by [factor]. */
+/** Plain-JVM saturation change over ARGB int pixels: every channel moves away from the pixel's grey by `factor`. */
 object Saturation {
     fun boost(pixels: IntArray, factor: Float): IntArray {
         if (factor == 1f) return pixels

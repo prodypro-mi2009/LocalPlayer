@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.components
 
 import android.graphics.Bitmap
@@ -18,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -49,12 +57,22 @@ fun ArtworkImage(
     }
     // A big picture takes longer to read: a small one (usually saved already by the lists) is shown at once, then the sharp one replaces it.
     var preview by remember(artwork, targetPx) { mutableStateOf<Bitmap?>(null) }
+    var settled by remember(artwork, targetPx) { mutableStateOf(artwork == null || bitmap != null) }
     LaunchedEffect(artwork, targetPx) {
         if (artwork != null && bitmap == null) {
             if (targetPx > PREVIEW_PX) preview = repository.loadCached(artwork.trackId, artwork.lastModified, PREVIEW_PX)
             bitmap = repository.load(artwork.trackId, artwork.sourceUri, artwork.lastModified, targetPx)
         }
+        settled = true
     }
+    // The grey note is only for a song that really has no picture. While a picture is still being read (the first
+    // moments after the app opens) the square stays plain, and the picture fades in when it is ready.
+    val loadedLate = remember(artwork, targetPx) { bitmap == null && artwork != null }
+    val fade by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if ((bitmap ?: preview) != null || !loadedLate) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(if (loadedLate) 160 else 0),
+        label = "artFade",
+    )
 
     Box(
         modifier = modifier
@@ -65,13 +83,23 @@ fun ArtworkImage(
     ) {
         val image = bitmap ?: preview
         if (image != null) {
+            // Covers that are not square (a YouTube thumbnail is 16:9 with plain side bands around the real square
+            // art) show only their centred square, so a tile that is a little wider than tall never shows the bands.
+            val painter = remember(image) {
+                val side = minOf(image.width, image.height)
+                androidx.compose.ui.graphics.painter.BitmapPainter(
+                    image.asImageBitmap(),
+                    srcOffset = androidx.compose.ui.unit.IntOffset((image.width - side) / 2, (image.height - side) / 2),
+                    srcSize = androidx.compose.ui.unit.IntSize(side, side),
+                )
+            }
             Image(
-                bitmap = image.asImageBitmap(),
+                painter = painter,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = fade },
             )
-        } else {
+        } else if (settled) {
             Icon(
                 imageVector = AppIcons.MusicNote,
                 contentDescription = null,

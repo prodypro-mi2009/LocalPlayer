@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.nav
 
 import androidx.compose.runtime.getValue
@@ -39,6 +46,12 @@ class NavState(initial: List<Screen> = listOf(Screen.Home)) {
         applyTarget(next)
         popped = leaving
         return true
+    }
+
+    /** Back to the first screen of the stack (used by the guided tour, which starts from Home). */
+    fun popToRoot() {
+        popped = null
+        applyTarget(listOf(stack.first()))
     }
 
     /** Removes the top screen and opens [screen] instead (used after creating things). */

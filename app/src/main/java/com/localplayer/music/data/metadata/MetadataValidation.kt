@@ -1,4 +1,13 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.metadata
+
+import kotlin.math.roundToLong
 
 /** Input validation before anything touches a file. Text is validated, never rewritten. */
 object MetadataValidation {
@@ -32,7 +41,7 @@ object MetadataValidation {
     /** "-6.5", "-6,5 dB" -> "-6.50"; null when it is not a usable gain. Always two decimals, never "-0.00". */
     fun canonicalGain(text: String?): String? {
         val v = com.localplayer.music.data.effects.ReplayGainMath.parseGainDb(text?.trim()?.replace(',', '.')) ?: return null
-        val rounded = Math.round(v * 100) / 100.0
+        val rounded = (v * 100).roundToLong() / 100.0
         return String.format(java.util.Locale.US, "%.2f", if (rounded == 0.0) 0.0 else rounded)
     }
 

@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.screens
 
 import com.localplayer.music.ui.components.FadingLazyColumn
@@ -85,7 +92,7 @@ private fun rangeText(period: StatsPeriod, range: DayRange, locale: Locale): Str
 @Composable
 private fun durationText(ms: Long): String {
     val (h, m) = TimeRanges.hoursMinutes(ms)
-    return if (h == 0L) stringResource(R.string.stats_minutes_only, m) else stringResource(R.string.stats_hours_minutes, h, m)
+    return if (h == 0L) pluralStringResource(R.plurals.stats_minutes_only, m, m) else stringResource(R.string.stats_hours_minutes, h, m)
 }
 
 /** Listening time: period chips, one big total, two small stat cards, and a bar chart of the last 7 days. */

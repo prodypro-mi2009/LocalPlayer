@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.nav
 
 /**
@@ -14,8 +21,8 @@ object NavRules {
         Screen.Lyrics, Screen.Queue, Screen.Settings, Screen.Search, Screen.Recent,
         Screen.HiddenSongs, Screen.Duplicates, Screen.LibraryFolders, Screen.Colors, Screen.Fonts,
         Screen.SettingsAppearance, Screen.SettingsLanguage, Screen.SettingsLibrary, Screen.SettingsLyrics,
-        Screen.SettingsYourMix, Screen.SettingsAbout, Screen.SettingsBackup, Screen.SettingsAudio, Screen.SettingsWidgets, Screen.SettingsDownload, Screen.SettingsSpotify, Screen.SettingsJam,
-        Screen.SettingsNavigation, Screen.SettingsTabOrder, Screen.SettingsGestures, Screen.SettingsBackButton, Screen.SettingsActionRow, Screen.SettingsScan, Screen.SettingsTheme, Screen.SettingsEqualizer, Screen.SettingsPlayback, Screen.SettingsReplayGain, Screen.SettingsMixGeneral, Screen.SettingsMixStrategy, Screen.SettingsMixOptions, Screen.YourMix, Screen.TimeUsage, Screen.Top20 -> true
+        Screen.SettingsYourMix, Screen.SettingsAbout, Screen.Welcome, Screen.SettingsBackup, Screen.SettingsAudio, Screen.SettingsWidgets, Screen.SettingsDownload, Screen.SettingsSpotify, Screen.SettingsJam,
+        Screen.SettingsNavigation, Screen.SettingsTabOrder, Screen.SettingsGestures, Screen.SettingsBackButton, Screen.SettingsActionRow, Screen.SettingsScan, Screen.SettingsTheme, Screen.SettingsNowPlaying, Screen.SettingsEqualizer, Screen.SettingsPlayback, Screen.SettingsReplayGain, Screen.SettingsMixGeneral, Screen.SettingsMixStrategy, Screen.SettingsMixOptions, Screen.YourMix, Screen.TimeUsage, Screen.Top20 -> true
         else -> false
     }
 

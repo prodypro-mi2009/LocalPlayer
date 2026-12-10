@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.components
 
 import androidx.compose.foundation.BorderStroke
@@ -5,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,6 +58,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -74,10 +83,12 @@ fun SettingsScaffold(
     modifier: Modifier = Modifier,
     /** Fixed area under the scrolling content (e.g. Cancel / Save). When given, the bottom-bar spacer is left out. */
     bottomBar: (@Composable () -> Unit)? = null,
+    /** Explanations of the page: shown in a dialog opened by the round (i) button next to the title. */
+    infoTexts: List<String> = emptyList(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
-        SettingsTopBar(title, onBack)
+        SettingsTopBar(title, onBack, infoTexts)
         TopCurvedPanel(Modifier.weight(1f)) {
             val scroll = rememberScrollState()
             Column(
@@ -129,10 +140,10 @@ fun SaveCancelPill(
     }
     androidx.compose.animation.AnimatedVisibility(
         visible = visible,
-        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) +
-            androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(260)) { it / 2 },
-        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)) +
-            androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(200)) { it / 2 },
+        enter = androidx.compose.animation.fadeIn(tween(220)) +
+            androidx.compose.animation.slideInVertically(tween(260)) { it / 2 },
+        exit = androidx.compose.animation.fadeOut(tween(160)) +
+            androidx.compose.animation.slideOutVertically(tween(200)) { it / 2 },
     ) {
     Box(
         modifier.fillMaxWidth().padding(bottom = bottomPad),
@@ -180,10 +191,10 @@ fun ActionPill(
     }
     androidx.compose.animation.AnimatedVisibility(
         visible = visible,
-        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) +
-            androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(260)) { it / 2 },
-        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)) +
-            androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(200)) { it / 2 },
+        enter = androidx.compose.animation.fadeIn(tween(220)) +
+            androidx.compose.animation.slideInVertically(tween(260)) { it / 2 },
+        exit = androidx.compose.animation.fadeOut(tween(160)) +
+            androidx.compose.animation.slideOutVertically(tween(200)) { it / 2 },
     ) {
         Box(modifier.fillMaxWidth().padding(bottom = bottomPad), contentAlignment = Alignment.Center) {
             Surface(
@@ -206,8 +217,20 @@ fun ActionPill(
 
 /** The page title bar: round back button + big left-aligned title (also used by pages that scroll themselves). */
 @Composable
-fun SettingsTopBar(title: String, onBack: () -> Unit) {
+fun SettingsTopBar(title: String, onBack: () -> Unit, infoTexts: List<String> = emptyList()) {
+    var showInfo by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (showInfo) InfoDialog(title, infoTexts) { showInfo = false }
     AppTopBar(
+        trailing = {
+            // Round info button, level with the title: the explanations are hidden until the user asks for them.
+            if (infoTexts.isNotEmpty()) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f)) {
+                    androidx.compose.material3.IconButton(onClick = { showInfo = true }, modifier = Modifier.size(TopBarMetrics.ButtonSize)) {
+                        androidx.compose.material3.Icon(AppIcons.Info, contentDescription = stringResource(R.string.info_button))
+                    }
+                }
+            }
+        },
         leading = {
             AppBackButton(onBack)
             Text(
@@ -260,13 +283,14 @@ fun SettingsGroup(title: String? = null, note: String? = null, content: Settings
                 ) { row() }
             }
         }
-        if (note != null) SettingsNote(note, Modifier.padding(top = 8.dp))
+        if (!note.isNullOrBlank()) SettingsNote(note, Modifier.padding(top = 8.dp))
     }
 }
 
 /** A small explanation under a group (or anywhere on the page). */
 @Composable
 fun SettingsNote(text: String, modifier: Modifier = Modifier) {
+    if (text.isBlank()) return
     Text(
         text,
         style = MaterialTheme.typography.bodySmall,
@@ -279,7 +303,7 @@ fun SettingsNote(text: String, modifier: Modifier = Modifier) {
 private fun RowText(title: String, note: String?, enabled: Boolean, modifier: Modifier) {
     Column(modifier.alpha(if (enabled) 1f else 0.5f)) {
         Text(title, style = MaterialTheme.typography.bodyLarge)
-        if (note != null) {
+        if (!note.isNullOrBlank()) {
             Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -289,7 +313,7 @@ private val RowPadding = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
 
 /** Title (+ optional note) on the left, switch on the right; the whole row toggles. */
 @Composable
-fun SettingsSwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, note: String? = null, enabled: Boolean = true) {
+fun SettingsSwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, note: String? = null, enabled: Boolean = true, info: String? = null) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp)
             .selectable(selected = checked, enabled = enabled, role = Role.Switch) { onChange(!checked) }
@@ -298,7 +322,18 @@ fun SettingsSwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         RowText(title, note, enabled, Modifier.weight(1f))
+        if (info != null) InfoIconButton(title, info)
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/** A small round (i) that opens a card with a long explanation, so the row itself stays short. */
+@Composable
+fun InfoIconButton(title: String, info: String) {
+    var show by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (show) InfoDialog(title, listOf(info)) { show = false }
+    androidx.compose.material3.IconButton(onClick = { show = true }, modifier = Modifier.size(36.dp)) {
+        androidx.compose.material3.Icon(AppIcons.Info, contentDescription = stringResource(R.string.info_button), modifier = Modifier.size(22.dp))
     }
 }
 
@@ -470,4 +505,19 @@ fun ChunkyProgress(progress: Float?, modifier: Modifier = Modifier, thickness: a
             }
         }
     }
+}
+
+/** The explanations of a settings page, in a card that opens from the (i) button. */
+@Composable
+fun InfoDialog(title: String, texts: List<String>, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                texts.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok)) } },
+    )
 }

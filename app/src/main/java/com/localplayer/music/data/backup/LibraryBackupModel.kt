@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.backup
 
 /**
@@ -102,7 +109,7 @@ object LibraryBackupCodec {
         val root = try { MiniJson.parseObject(text) } catch (e: MiniJson.JsonException) { throw BackupFormat.InvalidBackup("library.json is damaged") }
         if (root["format"] != FORMAT) throw BackupFormat.InvalidBackup("library.json is not LocalPlayer library data")
         val version = (root["version"] as? Double)?.toInt() ?: throw BackupFormat.InvalidBackup("library.json has no version")
-        if (version < 1 || version > VERSION) throw BackupFormat.InvalidBackup("Unsupported library data version $version")
+        if (version !in 1..VERSION) throw BackupFormat.InvalidBackup("Unsupported library data version $version")
 
         fun list(key: String): List<Any?> = (root[key] as? List<Any?>).orEmpty().also {
             if (it.size > MAX_ITEMS) throw BackupFormat.InvalidBackup("library.json is too large")
@@ -211,17 +218,16 @@ class TrackMatcher(current: List<CurrentTrack>) {
         }
         if (refName != null) {
             val named = byName[refName].orEmpty()
-            if (ref.sizeBytes > 0) named.filter { it.sizeBytes == ref.sizeBytes }.singleOrNull()?.let { return it.uri }
+            if (ref.sizeBytes > 0) named.singleOrNull { it.sizeBytes == ref.sizeBytes }?.let { return it.uri }
         }
         if (refTitle != null) {
             val refArtist = norm(ref.artist)
             val hit = byTitle[refTitle].orEmpty()
-                .filter { norm(it.artist) == refArtist && near(it.durationMs, ref.durationMs) }
-                .singleOrNull()
+                .singleOrNull { norm(it.artist) == refArtist && near(it.durationMs, ref.durationMs) }
             if (hit != null) return hit.uri
         }
         if (refName != null) {
-            byName[refName].orEmpty().filter { near(it.durationMs, ref.durationMs) }.singleOrNull()?.let { return it.uri }
+            byName[refName].orEmpty().singleOrNull { near(it.durationMs, ref.durationMs) }?.let { return it.uri }
         }
         return null
     }

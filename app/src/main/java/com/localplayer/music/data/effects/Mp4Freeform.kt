@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.effects
 
 import java.io.RandomAccessFile
@@ -52,7 +59,7 @@ object Mp4Freeform {
 
     private fun payload(raf: RandomAccessFile, start: Long, end: Long, skip: Int): String? {
         val len = end - start - skip
-        if (len < 0 || len > 4096) return null
+        if (len !in 0L..4096L) return null
         val buf = ByteArray(len.toInt())
         raf.seek(start + skip)
         raf.readFully(buf)

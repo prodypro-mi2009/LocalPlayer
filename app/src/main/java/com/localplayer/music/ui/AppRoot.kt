@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui
 
 import androidx.compose.foundation.layout.ime
@@ -127,6 +134,11 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.localplayer.music.LocalPlayerApp
+import com.localplayer.music.data.update.AppInfo
+import com.localplayer.music.ui.welcome.LocalTour
+import com.localplayer.music.ui.welcome.TourOverlay
+import com.localplayer.music.ui.welcome.WelcomeRules
+import com.localplayer.music.ui.welcome.WelcomeScreen
 import com.localplayer.music.playback.NowPlaying
 import com.localplayer.music.R
 import com.localplayer.music.ui.components.AppIcons
@@ -142,6 +154,7 @@ import com.localplayer.music.ui.nav.encode
 import com.localplayer.music.ui.player.MiniPlayer
 import com.localplayer.music.ui.player.NowPlayingAction
 import com.localplayer.music.ui.player.NowPlayingScreen
+import com.localplayer.music.ui.theme.nowPlayingVerticalBrush
 import com.localplayer.music.ui.theme.rememberArtworkTone
 import com.localplayer.music.ui.screens.AddTracksScreen
 import com.localplayer.music.ui.screens.AlbumScreen
@@ -199,8 +212,9 @@ fun AppRoot(viewModel: LibraryViewModel) {
     val resources = LocalResources.current
     val currentResources by rememberUpdatedState(resources)
     var audioGranted by remember { mutableStateOf(MediaAccess.audioGranted(context)) }
+    val languageChosen by viewModel.settings.languageChosen.collectAsStateWithLifecycle()
 
-    // Set when the system refused without a dialog (denied for good): the Grant button cannot work any more.
+    // Set when the system refused without a dialog (denied for good): the Grant button cannot work anymore.
     var permanentlyDenied by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -257,6 +271,13 @@ fun AppRoot(viewModel: LibraryViewModel) {
                 )
             },
         )
+    } else if (!languageChosen) {
+        // First run, right after the permissions: pick the interface language, then the real app opens.
+        com.localplayer.music.ui.welcome.LanguageChoiceScreen { language ->
+            viewModel.setLanguage(language)
+            // Resources are resolved per activity context: recreate to apply the language right away.
+            (context as? Activity)?.recreate()
+        }
     } else {
         LibraryRoot(viewModel)
     }
@@ -395,6 +416,27 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
         factory = viewModelFactory { initializer { RecoveryViewModel(container) } },
     )
     RecoveryPrompt(recovery)
+    var showThanks by rememberSaveable { mutableStateOf(false) }
+    // Welcome guide: once per installed version (a new install, or after an update), never again until the next version.
+    LaunchedEffect(Unit) {
+        if (!WelcomeRules.allSeen(container.settings.welcomeSeen.value) &&
+            WelcomeRules.shouldShow(container.settings.welcomeSeenVersion, AppInfo.versionName(context))
+        ) {
+            container.settings.welcomeSeenVersion = AppInfo.versionName(context)
+            nav.push(Screen.Welcome)
+        }
+        // The author's one-off thank-you: always, also after an update that opens the welcome guide (a window above it).
+        if (com.localplayer.music.data.message.ThanksMessage.pending(container.settings.thanksSeenId)) showThanks = true
+    }
+    if (showThanks) {
+        com.localplayer.music.ui.welcome.ThanksDialog(
+            onDismiss = {
+                showThanks = false
+                container.settings.thanksSeenId = com.localplayer.music.data.message.ThanksMessage.ID
+                com.localplayer.music.data.message.ThanksNotifier.cancel(context)
+            },
+        )
+    }
     val feedback = remember(snackbar, scope) { UiFeedback(snackbar, scope) }
     val menu = remember(viewModel, nav, feedback, resources) {
         SongMenuController(viewModel, nav, feedback) { id -> resources.getString(id) }
@@ -402,10 +444,11 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
     val playerState by viewModel.playerState.collectAsStateWithLifecycle()
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
     val backSide by container.settings.backButtonSide.collectAsStateWithLifecycle()
+    val miniCoverButtons by container.settings.miniCoverButtons.collectAsStateWithLifecycle()
     val actionRowStyle by container.settings.actionRowStyle.collectAsStateWithLifecycle()
     val actionRowSide by container.settings.actionRowSide.collectAsStateWithLifecycle()
     // The Now Playing sheet is driven by ONE shared state (position, springs, drag); `wasOpen` is only what
-    // survives rotation / recreation, so the player is still open afterwards.
+    // survives rotation / recreation, so the player is still open afterward.
     var wasOpen by rememberSaveable { mutableStateOf(false) }
     val sheet = rememberPlayerSheetState(initiallyOpen = wasOpen)
     LaunchedEffect(sheet) { snapshotFlow { sheet.isOpen }.collect { wasOpen = it } }
@@ -413,8 +456,9 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
     val haptics = rememberHaptics()
     // Top-level library destination (bottom navigation); kept across detail screens and rotation.
     val tabOrderRaw by container.settings.tabOrder.collectAsStateWithLifecycle()
-    val tabOrder = remember(tabOrderRaw) { TabOrder.parse(tabOrderRaw) }
-    // Starts on the first tab of the user's order; afterwards the selected tab is kept by identity, so
+    val hiddenTabsRaw by container.settings.hiddenTabs.collectAsStateWithLifecycle()
+    val tabOrder = remember(tabOrderRaw, hiddenTabsRaw) { TabOrder.visible(TabOrder.parse(tabOrderRaw), TabOrder.parseHidden(hiddenTabsRaw)) }
+    // Starts on the first tab of the user's order; afterward the selected tab is kept by identity, so
     // reordering in Settings never switches the screen under the user.
     var tabIndex by rememberSaveable { mutableIntStateOf(tabOrder.first().ordinal) }
     val stateHolder = rememberSaveableStateHolder()
@@ -431,6 +475,10 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
         snapshotFlow { pagerState.settledPage }.collect { page ->
             tabOrderNow.getOrNull(page)?.let { tabIndex = it.ordinal }
         }
+    }
+    // A tab the user removed while it was open: move to the first tab that is left.
+    LaunchedEffect(tabOrder) {
+        if (LibraryTab.fromOrdinal(tabIndex) !in tabOrder) tabIndex = tabOrder.first().ordinal
     }
     val lastTabOrder = remember { arrayOf(tabOrder) }
     LaunchedEffect(tabIndex, tabOrder) {
@@ -542,15 +590,33 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
     // Pure black / white: no artwork colours and no background picture, just the one uniform colour.
     val tone by rememberArtworkTone(playerState.nowPlaying?.artwork, artworkColors && !pureMode.isOn)
     // "Blurred cover": the picture is made only when this choice is on AND something shows it (Now Playing is open,
-    // or the user also wants it behind the whole app). Otherwise nothing is loaded or blurred.
+    // or the user also wants it behind the whole app). Otherwise, nothing is loaded or blurred.
     val artworkBlur by container.settings.artworkBlur.collectAsStateWithLifecycle()
     val blurEverywhere by container.settings.blurEverywhere.collectAsStateWithLifecycle()
     val blurStrength by container.settings.blurStrength.collectAsStateWithLifecycle()
     val blurOn = artworkBlur && !pureMode.isOn
+    val playerConnected by container.playerConnection.connected.collectAsStateWithLifecycle()
+    // The mini player slides in only for a song the user starts while the app is running. When the app comes back from
+    // another app (or is started again by the system) the song is already there: the bar just appears, it does not
+    // grow from the bottom. It is "armed" two frames after the connection to the player is up.
+    var miniBarArmed by remember { mutableStateOf(false) }
+    LaunchedEffect(playerConnected) {
+        if (!playerConnected) miniBarArmed = false
+        else {
+            androidx.compose.runtime.withFrameNanos { }
+            androidx.compose.runtime.withFrameNanos { }
+            miniBarArmed = true
+        }
+    }
+    // True from the moment the user swipes the mini player away until a song is there again: the background then goes at once.
+    var queueDismissed by remember { mutableStateOf(false) }
+    LaunchedEffect(playerState.nowPlaying != null) { if (playerState.nowPlaying != null) queueDismissed = false }
     val blurred = com.localplayer.music.ui.components.rememberBlurredArtwork(
         if (blurOn && (blurEverywhere || sheet.isComposed || nav.current == Screen.Lyrics)) playerState.nowPlaying?.artwork else null,
         restoreLast = blurOn && blurEverywhere,
         level = blurStrength,
+        playerReady = playerConnected,
+        clearNow = queueDismissed,
     )
     val backdropBase = animateColorAsState(
         targetValue = tone ?: com.localplayer.music.ui.theme.fallbackTint(),
@@ -558,6 +624,10 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
         label = "backdropTint",
     )
     val density = LocalDensity.current
+
+    // One-time information for everybody after the update (also readable again in Settings > About).
+    val androidNoticeSeen by container.settings.androidNoticeSeen.collectAsStateWithLifecycle()
+    if (!androidNoticeSeen) com.localplayer.music.ui.components.AndroidOpenNoticeDialog(onDismiss = container.settings::markAndroidNoticeSeen)
 
     val dismissedText = stringResource(R.string.queue_dismissed)
     val restoredText = stringResource(R.string.queue_restored)
@@ -574,7 +644,24 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
     // While the keyboard is open the floating bars must not float above it (a big empty strip over the keys).
     val imeOpen = WindowInsets.ime.getBottom(density) > 0
 
+    // The tonal backdrop of the window, also used by the card of a leaving screen. "Colours of the cover" chosen: the mix of
+    // the cover's colours tints the WHOLE screen, like the blurred cover does (the same tone curve as Now Playing);
+    // otherwise only the light fade at the top.
+    val tintBrush: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Brush = {
+        if (artworkColors && tone != null) {
+            nowPlayingVerticalBrush(backdropBase.value)
+        } else {
+            artworkVerticalBrush(
+                tone = backdropBase.value,
+                strength = 0.45f,
+                endY = 420.dp.toPx() / ArtworkGradient.FADE_END,
+            )
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
+      // Everything behind the floating bars.
+      Box(Modifier.fillMaxSize()) {
         background?.takeIf { !pureMode.isOn }?.let {
             Image(bitmap = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = backgroundDim)))
@@ -583,22 +670,18 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
         // controls sit on this same layer, so there is no separate strip behind the Settings button and nothing is
         // re-drawn when the tab changes. Same hue in every stop (see ArtworkGradient): no grey smear.
         if (blurOn && blurEverywhere) {
-            com.localplayer.music.ui.components.BlurredCoverBackground(blurred, com.localplayer.music.ui.components.APP_BLUR_VEIL)
+            com.localplayer.music.ui.components.BlurredCoverBackground(blurred, com.localplayer.music.ui.components.APP_BLUR_VEIL, applyLightThinning = true)
         } else Box(
             Modifier.fillMaxSize().drawBehind {
-                drawRect(
-                    artworkVerticalBrush(
-                        tone = backdropBase.value,
-                        strength = 0.45f,
-                        endY = 420.dp.toPx() / ArtworkGradient.FADE_END,
-                    ),
-                )
+                // The same tint the leaving "card" draws (see tintBrush), so the page never changes look while it slides away.
+                drawRect(tintBrush())
             },
         )
 
         // The screens use the WHOLE window (behind the status bar and behind the bottom bars).
         val swipeOn by container.settings.swipeActionsEnabled.collectAsStateWithLifecycle()
         val queueButtonOn by container.settings.queueButtonEnabled.collectAsStateWithLifecycle()
+        val queueNext by container.settings.queueButtonPlayNext.collectAsStateWithLifecycle()
         CompositionLocalProvider(
             LocalBottomBarInset provides barInset,
             com.localplayer.music.ui.components.LocalFloatingBack provides (backSide != BackButtonSide.OFF),
@@ -609,7 +692,7 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
             com.localplayer.music.ui.components.LocalClassicActionRow provides
                 (actionRowStyle == com.localplayer.music.data.personalization.ActionRowStyle.CLASSIC),
             com.localplayer.music.ui.components.LocalRowGestures provides
-                com.localplayer.music.ui.components.RowGestures(swipeOn, queueButtonOn),
+                com.localplayer.music.ui.components.RowGestures(swipeOn, queueButtonOn, queueNext),
         ) {
             // One place that draws a screen (with its saved scroll/tab state).
             val renderScreen: @Composable (Screen) -> Unit = { screen ->
@@ -644,6 +727,7 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
                         Screen.SettingsLyrics -> LyricsSettingsScreen(nav, viewModel)
                         Screen.SettingsYourMix -> YourMixSettingsScreen(nav, viewModel)
                         Screen.SettingsAbout -> AboutSettingsScreen(nav, container)
+                        Screen.Welcome -> WelcomeScreen(nav, container)
                         Screen.SettingsBackup -> BackupSettingsScreen(nav, container)
                         Screen.SettingsAudio -> AudioSettingsScreen(nav, viewModel)
                         Screen.SettingsWidgets -> WidgetsSettingsScreen(nav, viewModel)
@@ -657,6 +741,7 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
                         Screen.SettingsActionRow -> ActionRowSettingsScreen(nav, viewModel)
                         Screen.SettingsScan -> ScanSettingsScreen(nav, viewModel)
                         Screen.SettingsTheme -> ThemeSettingsScreen(nav, viewModel)
+                        Screen.SettingsNowPlaying -> com.localplayer.music.ui.screens.NowPlayingSettingsScreen(nav, viewModel)
                         Screen.SettingsEqualizer -> EqualizerSettingsScreen(nav, viewModel)
                         Screen.SettingsPlayback -> PlaybackSettingsScreen(nav, viewModel)
                         Screen.SettingsReplayGain -> ReplayGainSettingsScreen(nav, viewModel)
@@ -700,16 +785,10 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
                 drawRect(base)
                 if (blurOn && blurEverywhere) {
                     // "Blurred cover behind the whole app": the card shows the same picture and veil.
-                    drawBlurredCover(blurred, base.copy(alpha = com.localplayer.music.ui.components.APP_BLUR_VEIL))
+                    drawBlurredCover(blurred, base.copy(alpha = com.localplayer.music.ui.components.lightAwareVeil(com.localplayer.music.ui.components.APP_BLUR_VEIL, base)))
                 } else {
                     // Same tonal gradient the window backdrop draws, so the card looks exactly like the page did a moment ago.
-                    drawRect(
-                        artworkVerticalBrush(
-                            tone = backdropBase.value,
-                            strength = 0.45f,
-                            endY = 420.dp.toPx() / ArtworkGradient.FADE_END,
-                        ),
-                    )
+                    drawRect(tintBrush())
                 }
             }
             val layerList = listOf(Screen.Home) + layers
@@ -729,9 +808,14 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
             }
         }
 
+      }
+
+      // The floating pieces (they are deliberately NOT inside the background box above).
+      run {
         // Floating bottom bars: they stay fixed at the bottom but are translucent and sit on a soft gradient, so the
         // lists keep scrolling visibly underneath them instead of stopping at a solid black rectangle.
         val scrimBase = if (onLyrics && !pureMode.isOn) Color.Black else MaterialTheme.colorScheme.background
+        val scrimK = 1f
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
@@ -751,7 +835,7 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
         ) {
             // Height of the floating back button's slot while it opens / closes. The soft scrim starts BELOW that slot, so the
             // scrim keeps its own shape and does not stretch with the button (read only while drawing: no recomposition).
-            var backSlotPx by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+            var backSlotPx by androidx.compose.runtime.remember { mutableIntStateOf(0) }
             Box(
                 Modifier.matchParentSize().drawBehind {
                     val top = backSlotPx.toFloat().coerceIn(0f, size.height)
@@ -760,8 +844,8 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
                             brush = Brush.verticalGradient(
                                 colorStops = arrayOf(
                                     0f to scrimBase.copy(alpha = 0f),
-                                    0.30f to scrimBase.copy(alpha = 0.55f),
-                                    1f to scrimBase.copy(alpha = 0.82f),
+                                    0.30f to scrimBase.copy(alpha = 0.55f * scrimK),
+                                    1f to scrimBase.copy(alpha = 0.82f * scrimK),
                                 ),
                                 startY = top,
                                 endY = size.height,
@@ -804,21 +888,36 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
                 playerState.nowPlaying?.let { lastMiniNow = it }
                 AnimatedVisibility(
                     visible = playerState.nowPlaying != null,
-                    enter = Motion.barEnter(reduceMotion),
+                    enter = if (miniBarArmed) Motion.barEnter(reduceMotion) else androidx.compose.animation.EnterTransition.None,
                     exit = Motion.barExit(reduceMotion),
                 ) {
                 lastMiniNow?.let { now ->
                     // Swipe the mini player left: stop, clear the queue, offer Undo (queue + position restored).
-                    val dismissState = rememberSwipeToDismissBoxState(
-                        confirmValueChange = { value ->
+                    val dismissState = rememberSwipeToDismissBoxState()
+                    // If the queue comes back (Undo) while the bar is still animating out, it must not stay swiped away.
+                    LaunchedEffect(playerState.nowPlaying != null) {
+                        if (playerState.nowPlaying != null) dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+                    }
+                    // One haptic tick when the swipe crosses the commit point.
+                    LaunchedEffect(dismissState) {
+                        snapshotFlow { dismissState.targetValue }.collect {
+                            if (it == SwipeToDismissBoxValue.EndToStart) haptics.threshold()
+                        }
+                    }
+                    SwipeToDismissBox(
+                        state = dismissState,
+                        enableDismissFromStartToEnd = false,
+                        onDismiss = { value ->
                             if (value == SwipeToDismissBoxValue.EndToStart) {
                                 scope.launch {
                                     // Nothing to dismiss (queue already empty): no "dismissed" message, no useless Undo.
                                     val snapshot = viewModel.dismissQueue() ?: return@launch
+                                    queueDismissed = true
                                     val result = withTimeoutOrNull(5_000L) {
                                         snackbar.showSnackbar(
                                             message = dismissedText,
                                             actionLabel = undoText,
+                                            withDismissAction = true,
                                             duration = SnackbarDuration.Indefinite,
                                         )
                                     }
@@ -834,31 +933,15 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
                                         }
                                     }
                                 }
-                                true
-                            } else {
-                                false
                             }
                         },
-                    )
-                    // If the queue comes back (Undo) while the bar is still animating out, it must not stay swiped away.
-                    LaunchedEffect(playerState.nowPlaying != null) {
-                        if (playerState.nowPlaying != null) dismissState.snapTo(SwipeToDismissBoxValue.Settled)
-                    }
-                    // One haptic tick when the swipe crosses the commit point.
-                    LaunchedEffect(dismissState) {
-                        snapshotFlow { dismissState.targetValue }.collect {
-                            if (it == SwipeToDismissBoxValue.EndToStart) haptics.threshold()
-                        }
-                    }
-                    SwipeToDismissBox(
-                        state = dismissState,
-                        enableDismissFromStartToEnd = false,
                         backgroundContent = {},
                     ) {
                         // Rounded, translucent container: readable, but the list shows through a little.
+                        val miniTint = tone?.let { lerp(MaterialTheme.colorScheme.surfaceContainerHigh, it, 0.22f) }
+                            ?: MaterialTheme.colorScheme.surfaceContainerHigh
                         Surface(
-                            color = (tone?.let { lerp(MaterialTheme.colorScheme.surfaceContainerHigh, it, 0.22f) }
-                                ?: MaterialTheme.colorScheme.surfaceContainerHigh).copy(alpha = BAR_SURFACE_ALPHA),
+                            color = miniTint.copy(alpha = BAR_SURFACE_ALPHA),
                             shape = RoundedCornerShape(20.dp),
                             border = if (pureMode.isOn) {
                                 BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -899,6 +982,7 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
                                 onTogglePlayPause = viewModel::togglePlayPause,
                                 onNext = viewModel::next,
                                 onPrevious = viewModel::previous,
+                                coverColors = miniCoverButtons,
                             )
                         }
                     }
@@ -935,7 +1019,12 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
             }
         }
 
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = barInset))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = barInset)) { data ->
+            com.localplayer.music.ui.components.PillSnackbar(data)
+        }
+      }
+        // The guided tour of the welcome guide (draws nothing while no tour runs).
+        TourOverlay(LocalTour.current, nav)
     }
 
     menu.Dialogs()
@@ -949,6 +1038,7 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
                 alpha = if (reduceMotion) 0f else 0.32f * (1f - u)
             }.background(Color.Black),
         )
+        run {
         NowPlayingScreen(
             miniTopPx = { miniTopPx },
             miniBottomPx = { miniBottomPx },
@@ -989,6 +1079,7 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
                             sheet.close()
                             nav.push(Screen.Artist(track.primaryArtistKey.orEmpty(), track.primaryArtist.orEmpty()))
                         }
+                        NowPlayingAction.AddToPlaylist -> menu.showAddToPlaylist(track.uri)
                         NowPlayingAction.EditTags -> {
                             sheet.close()
                             nav.push(Screen.EditMetadata(track.id))
@@ -1010,6 +1101,7 @@ private fun LibraryRoot(viewModel: LibraryViewModel) {
                 }
             },
         )
+        }
     }
 }
 

@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -85,18 +92,21 @@ import com.localplayer.music.ui.components.SettingsNote
 
 // ---------------------------------------------------------------- Colors
 
+/** Appearance > Theme and background: light / dark, pure black / white, dynamic colours, the cover as the background of the app, and the background picture. */
 @Composable
-fun ColorsScreen(nav: NavState, viewModel: LibraryViewModel) {
+fun ThemeBackgroundScreen(nav: NavState, viewModel: LibraryViewModel) {
     val settings = viewModel.settings
+    val themeMode by settings.themeMode.collectAsStateWithLifecycle()
     val dynamicColor by settings.dynamicColor.collectAsStateWithLifecycle()
     val artworkColors by settings.artworkColors.collectAsStateWithLifecycle()
+    val appCoverTheme by settings.appCoverTheme.collectAsStateWithLifecycle()
     val artworkBlur by settings.artworkBlur.collectAsStateWithLifecycle()
     val blurEverywhere by settings.blurEverywhere.collectAsStateWithLifecycle()
     val blurStrength by settings.blurStrength.collectAsStateWithLifecycle()
     val backgroundVersion by settings.backgroundVersion.collectAsStateWithLifecycle()
     val backgroundDim by settings.backgroundDim.collectAsStateWithLifecycle()
-    val controlColors by settings.controlColors.collectAsStateWithLifecycle()
     val pureMode by settings.pureMode.collectAsStateWithLifecycle()
+    val lightSoftness by settings.lightSoftness.collectAsStateWithLifecycle()
     val container = (LocalContext.current.applicationContext as LocalPlayerApp).container
     val background by produceState<ImageBitmap?>(initialValue = null, backgroundVersion) {
         value = if (backgroundVersion == 0L) null else container.background.load()
@@ -104,10 +114,68 @@ fun ColorsScreen(nav: NavState, viewModel: LibraryViewModel) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) viewModel.setBackground(uri)
     }
-    var editing by remember { mutableStateOf<ControlColorGroup?>(null) }
 
-    SettingsScaffold(title = stringResource(R.string.settings_colors), onBack = { nav.pop() }) {
+    SettingsScaffold(title = stringResource(R.string.settings_theme_background), onBack = { nav.pop() }) {
         val pureOn = pureMode.isOn
+        SettingsGroup(title = stringResource(R.string.settings_theme), note = if (pureOn) stringResource(R.string.theme_forced_by_pure) else null) {
+            com.localplayer.music.data.ThemeMode.entries.forEach { mode ->
+                item {
+                    SettingsRadioRow(
+                        title = stringResource(
+                            when (mode) {
+                                com.localplayer.music.data.ThemeMode.SYSTEM -> R.string.theme_system
+                                com.localplayer.music.data.ThemeMode.LIGHT -> R.string.theme_light
+                                com.localplayer.music.data.ThemeMode.DARK -> R.string.theme_dark
+                            },
+                        ),
+                        selected = themeMode == mode,
+                        enabled = !pureOn,
+                        onClick = { viewModel.setThemeMode(mode) },
+                    )
+                }
+            }
+        }
+        // Light theme brightness: a softer grey instead of the pure white that glares.
+        SettingsGroup(title = stringResource(R.string.light_softness_title), note = stringResource(R.string.light_softness_note)) {
+            com.localplayer.music.data.personalization.LightSoftness.entries.forEach { level ->
+                item {
+                    SettingsRadioRow(
+                        stringResource(
+                            when (level) {
+                                com.localplayer.music.data.personalization.LightSoftness.NORMAL -> R.string.light_softness_normal
+                                com.localplayer.music.data.personalization.LightSoftness.SOFT -> R.string.light_softness_soft
+                                com.localplayer.music.data.personalization.LightSoftness.DIM -> R.string.light_softness_dim
+                            },
+                        ),
+                        lightSoftness == level,
+                        { viewModel.settings.setLightSoftness(level) },
+                        enabled = !pureOn,
+                    )
+                }
+            }
+        }
+        // Pure black / pure white: no colour at all; background one uniform colour, every button the exact opposite.
+        SettingsGroup(
+            title = stringResource(R.string.pure_mode_title),
+            note = if (pureOn) stringResource(R.string.pure_mode_active_note) else stringResource(R.string.pure_mode_note),
+        ) {
+            PureMode.entries.forEach { mode ->
+                item {
+                    SettingsRadioRow(
+                        stringResource(
+                            when (mode) {
+                                PureMode.OFF -> R.string.pure_off
+                                PureMode.BLACK -> R.string.pure_black
+                                PureMode.WHITE -> R.string.pure_white
+                            },
+                        ),
+                        pureMode == mode,
+                        { viewModel.setPureMode(mode) },
+                    )
+                }
+            }
+        }
+
         SettingsGroup {
             item {
                 SettingsSwitchRow(
@@ -159,25 +227,13 @@ fun ColorsScreen(nav: NavState, viewModel: LibraryViewModel) {
             }
         }
 
-        // Pure black / pure white: no colour at all; background one uniform colour, every button the exact opposite.
-        SettingsGroup(
-            title = stringResource(R.string.pure_mode_title),
-            note = if (pureOn) stringResource(R.string.pure_mode_active_note) else stringResource(R.string.pure_mode_note),
-        ) {
-            PureMode.entries.forEach { mode ->
-                item {
-                    SettingsRadioRow(
-                        stringResource(
-                            when (mode) {
-                                PureMode.OFF -> R.string.pure_off
-                                PureMode.BLACK -> R.string.pure_black
-                                PureMode.WHITE -> R.string.pure_white
-                            },
-                        ),
-                        pureMode == mode,
-                        { viewModel.setPureMode(mode) },
-                    )
-                }
+        // Opt-in: the accent of the cover builds the colours of the whole app (queue, buttons, home...).
+        SettingsGroup {
+            item {
+                SettingsSwitchRow(
+                    stringResource(R.string.app_cover_theme), appCoverTheme, settings::setAppCoverTheme,
+                    note = stringResource(R.string.app_cover_theme_note), enabled = !pureOn,
+                )
             }
         }
 
@@ -211,21 +267,231 @@ fun ColorsScreen(nav: NavState, viewModel: LibraryViewModel) {
                     }
                 }
             }
-            item {
-                SettingsSliderRow(
-                    title = stringResource(R.string.background_dim),
-                    valueText = "${(backgroundDim * 100).toInt()}%",
-                    value = backgroundDim,
-                    onChange = viewModel::setBackgroundDim,
-                )
-            }
             if (backgroundVersion != 0L) {
+                item {
+                    SettingsSliderRow(
+                        title = stringResource(R.string.background_dim),
+                        valueText = "${(backgroundDim * 100).toInt()}%",
+                        value = backgroundDim,
+                        onChange = viewModel::setBackgroundDim,
+                    )
+                }
                 item {
                     SettingsLinkRow(stringResource(R.string.background_reset), onClick = viewModel::resetBackground)
                 }
             }
         }
+    }
+}
 
+/** Appearance > Now Playing: the cover, the player buttons, the action buttons, the progress bar and the layout of the playing screen. */
+@Composable
+fun NowPlayingSettingsScreen(nav: NavState, viewModel: LibraryViewModel) {
+    val settings = viewModel.settings
+    SettingsScaffold(title = stringResource(R.string.settings_np_screen), onBack = { nav.pop() }) {
+        val playerButtonBg by settings.playerButtonBg.collectAsStateWithLifecycle()
+        val simpleButtons by settings.simpleButtons.collectAsStateWithLifecycle()
+        val progressColor by settings.progressColor.collectAsStateWithLifecycle()
+        val progressArtMix by settings.progressArtMix.collectAsStateWithLifecycle()
+        var editingProgress by remember { mutableStateOf(false) }
+        val npCoverShape by settings.npCoverShape.collectAsStateWithLifecycle()
+        val simplePlayColor by settings.simplePlayColor.collectAsStateWithLifecycle()
+        val simplePlayArtMix by settings.simplePlayArtMix.collectAsStateWithLifecycle()
+        val miniCoverButtons by settings.miniCoverButtons.collectAsStateWithLifecycle()
+        val simplePillLayout by settings.simplePillLayout.collectAsStateWithLifecycle()
+        var editingPlay by remember { mutableStateOf(false) }
+        val npCoverCorner by settings.npCoverCorner.collectAsStateWithLifecycle()
+        SettingsGroup(title = stringResource(R.string.np_cover_title), note = stringResource(R.string.np_cover_note)) {
+            item {
+                SettingsCustomRow {
+                    // Live preview: same proportions as the real cover (the real one is about twice this size).
+                    val previewCorner = if (npCoverShape == com.localplayer.music.data.personalization.NpCoverShape.SQUARE) 0f else npCoverCorner / 2f
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.size(180.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(previewCorner.dp))
+                                .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                AppIcons.MusicNote,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(72.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                SettingsSliderRow(
+                    title = stringResource(R.string.np_cover_corner),
+                    valueText = if (npCoverShape == com.localplayer.music.data.personalization.NpCoverShape.SQUARE) "0 dp" else "$npCoverCorner dp",
+                    value = npCoverCorner.toFloat(),
+                    onChange = { if (npCoverShape != com.localplayer.music.data.personalization.NpCoverShape.SQUARE) settings.setNpCoverCorner(it.toInt()) },
+                    range = 0f..com.localplayer.music.data.AppSettings.MAX_NP_COVER_CORNER.toFloat(),
+                )
+            }
+            com.localplayer.music.data.personalization.NpCoverShape.entries.forEach { option ->
+                item {
+                    SettingsRadioRow(
+                        stringResource(
+                            when (option) {
+                                com.localplayer.music.data.personalization.NpCoverShape.DEFAULT -> R.string.np_cover_default
+                                com.localplayer.music.data.personalization.NpCoverShape.SQUARE -> R.string.np_cover_square
+                            },
+                        ),
+                        npCoverShape == option,
+                        { settings.setNpCoverShape(option) },
+                    )
+                }
+            }
+        }
+
+        SettingsGroup(title = stringResource(R.string.player_buttons_title), note = stringResource(R.string.player_buttons_note)) {
+            item {
+                SettingsSwitchRow(
+                    stringResource(R.string.simple_buttons),
+                    simpleButtons,
+                    settings::setSimpleButtons,
+                    note = stringResource(R.string.simple_buttons_note),
+                )
+            }
+            item {
+                SettingsLinkRow(
+                    title = stringResource(R.string.simple_play_color),
+                    summary = simplePlayColor?.let { ColorMath.toHex(it) } ?: stringResource(R.string.color_default),
+                    enabled = simpleButtons,
+                    onClick = { editingPlay = true },
+                    trailing = { Swatch(simplePlayColor?.let { Color(it) }, 32.dp) },
+                )
+            }
+            item {
+                SettingsSwitchRow(
+                    stringResource(R.string.simple_play_art_mix),
+                    simplePlayArtMix,
+                    settings::setSimplePlayArtMix,
+                    note = stringResource(R.string.simple_play_art_mix_note),
+                )
+            }
+            item {
+                SettingsSwitchRow(
+                    stringResource(R.string.mini_cover_buttons),
+                    miniCoverButtons,
+                    settings::setMiniCoverButtons,
+                    info = stringResource(R.string.mini_cover_buttons_info),
+                )
+            }
+            item {
+                // Only the capsule (Shuffle / Repeat / Sleep timer / Lyrics) follows this; Previous / Play / Next do not.
+                SettingsSliderRow(
+                    title = stringResource(R.string.player_buttons_bg),
+                    valueText = "${(playerButtonBg * 100).toInt()}%",
+                    value = playerButtonBg,
+                    onChange = { settings.setPlayerButtonBg(it) },
+                )
+            }
+        }
+
+        val pillStyle by settings.pillStyle.collectAsStateWithLifecycle()
+        SettingsGroup(title = stringResource(R.string.pill_style_title)) {
+            com.localplayer.music.data.personalization.PillStyle.entries.forEach { option ->
+                item {
+                    SettingsRadioRow(
+                        stringResource(
+                            when (option) {
+                                com.localplayer.music.data.personalization.PillStyle.CAPSULE -> R.string.pill_style_capsule
+                                com.localplayer.music.data.personalization.PillStyle.ICONS -> R.string.pill_style_icons
+                                com.localplayer.music.data.personalization.PillStyle.GLASS -> R.string.pill_style_glass
+                                com.localplayer.music.data.personalization.PillStyle.SMALL -> R.string.pill_style_small
+                            },
+                        ),
+                        pillStyle == option,
+                        { settings.setPillStyle(option) },
+                    )
+                }
+            }
+        }
+
+        SettingsGroup(title = stringResource(R.string.simple_pill_title), note = stringResource(R.string.simple_pill_note)) {
+            com.localplayer.music.data.personalization.SimplePillLayout.entries.forEach { option ->
+                item {
+                    SettingsRadioRow(
+                        stringResource(
+                            when (option) {
+                                com.localplayer.music.data.personalization.SimplePillLayout.CAPSULE -> R.string.simple_pill_capsule
+                                com.localplayer.music.data.personalization.SimplePillLayout.RIGHT -> R.string.simple_pill_right
+                                com.localplayer.music.data.personalization.SimplePillLayout.LEFT -> R.string.simple_pill_left
+                            },
+                        ),
+                        simplePillLayout == option,
+                        { settings.setSimplePillLayout(option) },
+                        enabled = simpleButtons,
+                    )
+                }
+            }
+        }
+
+        SettingsGroup(title = stringResource(R.string.progress_title), note = stringResource(R.string.progress_note)) {
+            item {
+                SettingsLinkRow(
+                    title = stringResource(R.string.progress_color),
+                    summary = progressColor?.let { ColorMath.toHex(it) } ?: stringResource(R.string.color_default),
+                    onClick = { editingProgress = true },
+                    trailing = { Swatch(progressColor?.let { Color(it) }, 32.dp) },
+                )
+            }
+            item {
+                SettingsSwitchRow(
+                    stringResource(R.string.progress_art_mix),
+                    progressArtMix,
+                    settings::setProgressArtMix,
+                    note = stringResource(R.string.progress_art_mix_note),
+                )
+            }
+        }
+
+        val npHideCast by settings.npHideCast.collectAsStateWithLifecycle()
+        val npHideCollapse by settings.npHideCollapse.collectAsStateWithLifecycle()
+        val npSubtleHeart by settings.npSubtleHeart.collectAsStateWithLifecycle()
+        val npHideChip by settings.hideFileInfoChip.collectAsStateWithLifecycle()
+        SettingsGroup(title = stringResource(R.string.np_layout_title), note = stringResource(R.string.np_layout_note)) {
+            item { SettingsSwitchRow(stringResource(R.string.np_hide_cast), npHideCast, settings::setNpHideCast) }
+            item { SettingsSwitchRow(stringResource(R.string.np_hide_collapse), npHideCollapse, settings::setNpHideCollapse) }
+            item { SettingsSwitchRow(stringResource(R.string.np_subtle_heart), npSubtleHeart, settings::setNpSubtleHeart) }
+            item { SettingsSwitchRow(stringResource(R.string.hide_file_chip), npHideChip, settings::setHideFileInfoChip) }
+        }
+
+        if (editingProgress) {
+            ColorPickerDialog(
+                group = ControlColorGroup.PLAY_PAUSE,
+                initial = progressColor,
+                label = R.string.progress_color,
+                onApply = { settings.setProgressColor(it); editingProgress = false },
+                onDismiss = { editingProgress = false },
+            )
+        }
+
+        if (editingPlay) {
+            ColorPickerDialog(
+                group = ControlColorGroup.PLAY_PAUSE,
+                initial = simplePlayColor,
+                onApply = { settings.setSimplePlayColor(it); editingPlay = false },
+                onDismiss = { editingPlay = false },
+            )
+        }
+
+    }
+}
+
+@Composable
+fun ColorsScreen(nav: NavState, viewModel: LibraryViewModel) {
+    val settings = viewModel.settings
+    val controlColors by settings.controlColors.collectAsStateWithLifecycle()
+    val simpleButtons by settings.simpleButtons.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf<ControlColorGroup?>(null) }
+
+    SettingsScaffold(title = stringResource(R.string.settings_colors), onBack = { nav.pop() }) {
         SettingsGroup(title = stringResource(R.string.colors_buttons_title), note = stringResource(R.string.colors_buttons_note)) {
             ControlColorGroup.entries.forEach { group ->
                 item {
@@ -234,6 +500,7 @@ fun ColorsScreen(nav: NavState, viewModel: LibraryViewModel) {
                     SettingsLinkRow(
                         title = name,
                         summary = saved?.let { ColorMath.toHex(it) } ?: stringResource(R.string.color_default),
+                        enabled = !simpleButtons,
                         onClick = { editing = group },
                         trailing = { Swatch(saved?.let { Color(it) }, 32.dp) },
                     )
@@ -257,7 +524,7 @@ fun ColorsScreen(nav: NavState, viewModel: LibraryViewModel) {
                 SettingsLinkRow(
                     stringResource(R.string.color_reset_all),
                     onClick = viewModel::resetControlColors,
-                    enabled = !controlColors.isEmpty,
+                    enabled = !controlColors.isEmpty && !simpleButtons,
                 )
             }
         }
@@ -312,7 +579,13 @@ private fun previewBackground(group: ControlColorGroup): Color = when (group) {
  * entry and a preview on the real background. Nothing is saved until "Apply".
  */
 @Composable
-private fun ColorPickerDialog(group: ControlColorGroup, initial: Int?, onApply: (Int?) -> Unit, onDismiss: () -> Unit) {
+private fun ColorPickerDialog(
+    group: ControlColorGroup,
+    initial: Int?,
+    onApply: (Int?) -> Unit,
+    onDismiss: () -> Unit,
+    label: Int? = null,
+) {
     val start = initial ?: PresetColors[0]
     val startHsv = remember { ColorMath.argbToHsv(start) }
     var hue by remember { mutableFloatStateOf(startHsv[0]) }
@@ -324,7 +597,7 @@ private fun ColorPickerDialog(group: ControlColorGroup, initial: Int?, onApply: 
     val bg = background.toArgb()
     val effective = ColorMath.ensureContrast(current, bg, group.minContrast)
     val ratio = ColorMath.contrast(current, bg)
-    val name = stringResource(groupLabel(group))
+    val name = stringResource(label ?: groupLabel(group))
 
     fun setFrom(argb: Int, updateHex: Boolean) {
         val hsv = ColorMath.argbToHsv(argb)

@@ -1,7 +1,16 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -59,9 +68,23 @@ class MainActivity : ComponentActivity() {
             val themeMode by settings.themeMode.collectAsStateWithLifecycle()
             val dynamicColor by settings.dynamicColor.collectAsStateWithLifecycle()
             val pureMode by settings.pureMode.collectAsStateWithLifecycle()
+            // App-wide cover colour (opt-in): the accent of the current cover; null = off, then nothing is read or computed.
+            val appCoverTheme by settings.appCoverTheme.collectAsStateWithLifecycle()
+            val playerState by viewModel.playerState.collectAsStateWithLifecycle()
+            val coverAccent by com.localplayer.music.ui.theme.rememberArtworkAccent(
+                playerState.nowPlaying?.artwork,
+                appCoverTheme && !pureMode.isOn,
+                initial = settings.lastCoverAccent.takeIf { it != 0 }?.let { Color(it) },
+                onResolved = { settings.setLastCoverAccent(it.toArgb()) },
+            )
             // Window bars follow the APP theme (transparent bars, matching icon colour and window background).
-            ConfigureSystemBars(this@MainActivity, pureMode.forcedDark ?: themeMode.isDark(isSystemInDarkTheme()))
-            val controlColors by settings.controlColors.collectAsStateWithLifecycle()
+            val lightSoftness by settings.lightSoftness.collectAsStateWithLifecycle()
+            ConfigureSystemBars(this@MainActivity, pureMode.forcedDark ?: themeMode.isDark(isSystemInDarkTheme()), Color(lightSoftness.background))
+            val savedControlColors by settings.controlColors.collectAsStateWithLifecycle()
+            val simpleButtons by settings.simpleButtons.collectAsStateWithLifecycle()
+            // Simple buttons: the user's button colours are switched off everywhere (they stay saved, not lost).
+            // The cover wins: with the app-wide cover colour on, the user's own button colours give way to it.
+            val controlColors = if (simpleButtons || (appCoverTheme && !pureMode.isOn)) com.localplayer.music.data.personalization.ControlColors.None else savedControlColors
             val fontChoices by settings.fontChoices.collectAsStateWithLifecycle()
             val customFontVersion by settings.customFontVersion.collectAsStateWithLifecycle()
             val fonts = remember(fontChoices, customFontVersion) {
@@ -71,7 +94,7 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 androidx.core.view.ViewCompat.requestApplyInsets(window.decorView)
             }
-            LocalPlayerTheme(themeMode = themeMode, dynamicColor = dynamicColor, controlColors = controlColors, fonts = fonts, pureMode = pureMode) {
+            LocalPlayerTheme(themeMode = themeMode, dynamicColor = dynamicColor, controlColors = controlColors, fonts = fonts, pureMode = pureMode, lightSoftness = lightSoftness, coverAccent = coverAccent) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,

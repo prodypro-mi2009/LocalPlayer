@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.ui.screens
 
 import com.localplayer.music.ui.components.FadingLazyColumn
@@ -178,7 +185,7 @@ fun AlbumScreen(screen: Screen.Album, nav: NavState, viewModel: LibraryViewModel
 
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
-        var albumMenu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        var albumMenu by androidx.compose.runtime.remember { mutableStateOf(false) }
         DetailTopBar(
             title = title,
             onBack = { nav.pop() },
@@ -186,16 +193,16 @@ fun AlbumScreen(screen: Screen.Album, nav: NavState, viewModel: LibraryViewModel
             actions = {
                 if (list.isNotEmpty()) {
                     Box {
-                        androidx.compose.material3.IconButton(onClick = { albumMenu = true }) {
-                            androidx.compose.material3.Icon(com.localplayer.music.ui.components.AppIcons.MoreVert, contentDescription = stringResource(R.string.more_options))
+                        IconButton(onClick = { albumMenu = true }) {
+                            Icon(AppIcons.MoreVert, contentDescription = stringResource(R.string.more_options))
                         }
                         com.localplayer.music.ui.components.AppDropdownMenu(expanded = albumMenu, onDismiss = { albumMenu = false }) {
                             com.localplayer.music.ui.components.AppMenuItem(
-                                com.localplayer.music.ui.components.AppIcons.Edit,
+                                AppIcons.Edit,
                                 stringResource(R.string.bulk_edit_title),
                             ) { albumMenu = false; nav.push(Screen.BulkEditAlbum(screen.groupKey, screen.title)) }
                             com.localplayer.music.ui.components.AppMenuItem(
-                                com.localplayer.music.ui.components.AppIcons.VolumeUp,
+                                AppIcons.VolumeUp,
                                 stringResource(R.string.gain_album_title),
                             ) { albumMenu = false; nav.push(Screen.GainAlbum(screen.groupKey, screen.title)) }
                         }

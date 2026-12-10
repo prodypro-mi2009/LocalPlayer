@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 prodypro-mi2009
+ * Original repository: https://github.com/prodypro-mi2009/LocalPlayer
+ *
+ * This file is part of LocalPlayer.
+ * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ */
 package com.localplayer.music.data.library
 
 import android.annotation.SuppressLint
@@ -64,7 +71,9 @@ class MediaStoreFastScanner(
                 old.mediaType != MediaKind.AUDIO ||
                 old.lastModified != row.lastModified ||
                 old.sizeBytes != row.sizeBytes ||
-                old.indexVersion == 0
+                old.indexVersion == 0 ||
+                // A fresh download: MediaStore may have been read before it had the artist; take it when it appears.
+                (old.artist == null && row.artist != null)
         }
         // Up-to-date rows that predate folder keys: cheap update.
         val changedUris = changed.mapTo(HashSet()) { it.uri }
